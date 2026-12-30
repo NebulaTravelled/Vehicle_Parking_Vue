@@ -1911,9 +1911,13 @@ def create_reservation():
         app.logger.warning(f"SSE spot broadcast error: {e}")
     
     action_type_label = "Pre-booked for schedule" if booking_type == 'scheduled' else "Booked & Allotted"
+    pass_code = f"RES-{reservation.id:06d}"
+    qr_payload = f"SMARTPARK:RES:{reservation.id}:{reservation.vehicle_number or 'UNKNOWN'}"
     return jsonify({
         "message": f"{'Handicap' if requested_type == 'handicap' else 'Regular'} parking spot {action_type_label} on {floor_name} ({spot.spot_number}) successfully",
         "reservation_id": reservation.id,
+        "pass_code": pass_code,
+        "qr_payload": qr_payload,
         "spot_id": spot.id,
         "spot_number": spot.spot_number,
         "spot_type": spot.spot_type,
@@ -1933,6 +1937,124 @@ def create_reservation():
         "parking_timestamp": format_iso(reservation.parking_timestamp),
         "status": reservation.status
     }), 201
+
+
+def process_reservation_checkout(reservation, now=None):
+    """
+    Standardized checkout helper:
+    Calculates duration, base pricing (peak/overnight/daily caps), grace period, and overstay surcharges.
+    Releases the parking spot and commits changes.
+    """
+    if now is None:
+        now = datetime.now(timezone.utc)
+    elif now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+
+    reservation.leaving_timestamp = now
+    reservation.status = 'completed'
+
+    # Calculate duration and parking cost (handling naive or aware start timestamp)
+    start_ts = reservation.parking_timestamp
+    if start_ts.tzinfo is None:
+        start_ts = start_ts.replace(tzinfo=timezone.utc)
+    duration_seconds = max((now - start_ts).total_seconds(), 0)
+    duration_hours = max(duration_seconds / 3600.0, 0.0)
+
+    lot = reservation.parking_spot.parking_lot if reservation.parking_spot else None
+    hourly_price = lot.price if lot else 0.0
+    grace_mins = lot.grace_period_minutes if (lot and lot.grace_period_minutes is not None) else 15
+
+    grace_applied = False
+    parking_cost = 0.0
+    overstay_penalty = 0.0
+
+    # 1. Free Grace Period Check
+    if duration_seconds <= (grace_mins * 60):
+        grace_applied = True
+        parking_cost = 0.0
+    else:
+        # Minimum 1 hour charge if past grace period
+        billable_hours = max(duration_hours, 1.0)
+
+        # Check Peak Hours (8:00 AM - 11:00 AM or 5:00 PM - 8:00 PM in local time)
+        local_hour = now.astimezone().hour
+        is_peak = (8 <= local_hour < 11) or (17 <= local_hour < 20)
+        multiplier = (lot.peak_multiplier or 1.0) if (lot and is_peak) else 1.0
+
+        # Check Overnight Window (10:00 PM - 7:00 AM)
+        is_overnight = (local_hour >= 22 or local_hour < 7)
+        if lot and lot.overnight_rate and lot.overnight_rate > 0 and is_overnight:
+            base_cost = lot.overnight_rate
+        else:
+            base_cost = round(billable_hours * hourly_price * multiplier, 2)
+
+        # Daily cap (if parked for full day / multiple days)
+        if lot and lot.daily_rate and lot.daily_rate > 0:
+            days = max(1.0, duration_seconds / 86400.0)
+            daily_cap_total = days * lot.daily_rate
+            if base_cost > daily_cap_total:
+                base_cost = round(daily_cap_total, 2)
+
+        parking_cost = base_cost
+
+    # 2. Overstay Penalty (Applies if vehicle stays past planned / scheduled end time and grace period not applicable)
+    if reservation.scheduled_end_time and not grace_applied:
+        sched_end_utc = reservation.scheduled_end_time
+        if sched_end_utc.tzinfo is None:
+            sched_end_utc = sched_end_utc.replace(tzinfo=timezone.utc)
+        if now > sched_end_utc:
+            overstay_secs = (now - sched_end_utc).total_seconds()
+            overstay_hrs = max(1.0, overstay_secs / 3600.0)
+            penalty_rate = (lot.overstay_penalty_rate or 50.0) if lot else 50.0
+            overstay_penalty = round(overstay_hrs * penalty_rate, 2)
+            parking_cost += overstay_penalty
+
+    reservation.duration_seconds = int(duration_seconds)
+    reservation.duration_formatted = format_duration(duration_seconds)
+    reservation.parking_cost = round(parking_cost, 2)
+    reservation.grace_period_applied = grace_applied
+    reservation.overstay_penalty_cost = overstay_penalty
+
+    # Release spot back to Available ('A')
+    if reservation.parking_spot:
+        reservation.parking_spot.status = 'A'
+
+    db.session.commit()
+
+    # Invalidate cache
+    cache.invalidate_prefix("lots_list")
+
+    # Broadcast real-time SSE live event
+    if reservation.parking_spot:
+        try:
+            spot_broadcaster.broadcast({
+                "event": "spot_vacated",
+                "spot_id": reservation.parking_spot.id,
+                "lot_id": reservation.parking_spot.lot_id,
+                "floor_id": reservation.floor_id,
+                "floor_number": reservation.floor_number,
+                "spot_number": reservation.parking_spot.spot_number,
+                "spot_type": reservation.parking_spot.spot_type,
+                "status": "A",
+                "timestamp": format_iso(now)
+            })
+        except Exception as e:
+            app.logger.warning(f"SSE spot broadcast error: {e}")
+
+    return {
+        "reservation_id": reservation.id,
+        "spot_number": reservation.parking_spot.spot_number if reservation.parking_spot else '',
+        "location_hierarchy": reservation.location_hierarchy or reservation.location_path,
+        "parking_timestamp": format_iso(reservation.parking_timestamp),
+        "leaving_timestamp": format_iso(reservation.leaving_timestamp),
+        "duration_hours": round(duration_hours, 2),
+        "duration_seconds": reservation.duration_seconds,
+        "duration_formatted": reservation.duration_formatted,
+        "grace_period_applied": reservation.grace_period_applied,
+        "overstay_penalty_cost": reservation.overstay_penalty_cost,
+        "parking_cost": reservation.parking_cost,
+        "status": reservation.status
+    }
 
 
 @app.route('/api/reservations/<int:res_id>/vacate', methods=['POST'])
@@ -1957,115 +2079,257 @@ def vacate_reservation(res_id):
         
     if reservation.status != 'active':
         return jsonify({"error": f"Reservation is already {reservation.status}"}), 400
-        
-    now = datetime.now(timezone.utc)
-    reservation.leaving_timestamp = now
-    reservation.status = 'completed'
-    
-    # Calculate duration and parking cost (handling naive or aware start timestamp)
-    start_ts = reservation.parking_timestamp
-    if start_ts.tzinfo is None:
-        start_ts = start_ts.replace(tzinfo=timezone.utc)
-    duration_seconds = max((now - start_ts).total_seconds(), 0)
-    duration_hours = max(duration_seconds / 3600.0, 0.0)
-    
-    lot = reservation.parking_spot.parking_lot if reservation.parking_spot else None
-    hourly_price = lot.price if lot else 0.0
-    grace_mins = lot.grace_period_minutes if (lot and lot.grace_period_minutes is not None) else 15
-    
-    grace_applied = False
-    parking_cost = 0.0
-    overstay_penalty = 0.0
-    
-    # 1. 15-Minute Free Grace Period Check
-    if duration_seconds <= (grace_mins * 60):
-        grace_applied = True
-        parking_cost = 0.0
-    else:
-        # Minimum 1 hour charge if past grace period
-        billable_hours = max(duration_hours, 1.0)
-        
-        # Check Peak Hours (8:00 AM - 11:00 AM or 5:00 PM - 8:00 PM in local time)
-        local_hour = now.astimezone().hour
-        is_peak = (8 <= local_hour < 11) or (17 <= local_hour < 20)
-        multiplier = (lot.peak_multiplier or 1.0) if (lot and is_peak) else 1.0
-        
-        # Check Overnight Window (10:00 PM - 7:00 AM)
-        is_overnight = (local_hour >= 22 or local_hour < 7)
-        if lot and lot.overnight_rate and lot.overnight_rate > 0 and is_overnight:
-            base_cost = lot.overnight_rate
-        else:
-            base_cost = round(billable_hours * hourly_price * multiplier, 2)
-            
-        # Daily cap (if parked for full day / multiple days)
-        if lot and lot.daily_rate and lot.daily_rate > 0:
-            days = max(1.0, duration_seconds / 86400.0)
-            daily_cap_total = days * lot.daily_rate
-            if base_cost > daily_cap_total:
-                base_cost = round(daily_cap_total, 2)
-                
-        parking_cost = base_cost
-        
-    # 2. Overstay Penalty (Applies if vehicle stays past planned / scheduled end time and grace period not applicable)
-    if reservation.scheduled_end_time and not grace_applied:
-        sched_end_utc = reservation.scheduled_end_time
-        if sched_end_utc.tzinfo is None:
-            sched_end_utc = sched_end_utc.replace(tzinfo=timezone.utc)
-        if now > sched_end_utc:
-            overstay_secs = (now - sched_end_utc).total_seconds()
-            overstay_hrs = max(1.0, overstay_secs / 3600.0)
-            penalty_rate = (lot.overstay_penalty_rate or 50.0) if lot else 50.0
-            overstay_penalty = round(overstay_hrs * penalty_rate, 2)
-            parking_cost += overstay_penalty
-            
-    reservation.duration_seconds = int(duration_seconds)
-    reservation.duration_formatted = format_duration(duration_seconds)
-    reservation.parking_cost = round(parking_cost, 2)
-    reservation.grace_period_applied = grace_applied
-    reservation.overstay_penalty_cost = overstay_penalty
-    
-    # Release spot back to Available ('A')
-    if reservation.parking_spot:
-        reservation.parking_spot.status = 'A'
-        
-    db.session.commit()
-    
-    # Invalidate cache
-    cache.invalidate_prefix("lots_list")
-    
-    # Broadcast real-time SSE live event
-    if reservation.parking_spot:
-        try:
-            spot_broadcaster.broadcast({
-                "event": "spot_vacated",
-                "spot_id": reservation.parking_spot.id,
-                "lot_id": reservation.parking_spot.lot_id,
-                "floor_id": reservation.floor_id,
-                "floor_number": reservation.floor_number,
-                "spot_number": reservation.parking_spot.spot_number,
-                "spot_type": reservation.parking_spot.spot_type,
-                "status": "A",
-                "timestamp": format_iso(now)
-            })
-        except Exception as e:
-            app.logger.warning(f"SSE spot broadcast error: {e}")
-    
-    msg = "Spot vacated within free grace period (₹0 fee charged)!" if grace_applied else "Parking spot vacated and released successfully"
+
+    checkout_res = process_reservation_checkout(reservation)
+    msg = "Spot vacated within free grace period (₹0 fee charged)!" if checkout_res["grace_period_applied"] else "Parking spot vacated and released successfully"
     return jsonify({
         "message": msg,
+        **checkout_res
+    }), 200
+
+
+@app.route('/api/reservations/<int:res_id>/qr', methods=['GET'])
+def get_reservation_qr_metadata(res_id):
+    """
+    Returns QR Code payload metadata for gate barcode scanners & digital passes
+    """
+    reservation = db.session.get(Reservation, res_id)
+    if not reservation:
+        return jsonify({"error": "Reservation not found"}), 404
+
+    spot = reservation.parking_spot
+    lot = spot.parking_lot if spot else None
+    pass_code = f"RES-{reservation.id:06d}"
+    qr_payload = f"SMARTPARK:RES:{reservation.id}:{reservation.vehicle_number or 'UNKNOWN'}"
+
+    return jsonify({
         "reservation_id": reservation.id,
-        "spot_number": reservation.parking_spot.spot_number if reservation.parking_spot else '',
+        "pass_code": pass_code,
+        "qr_payload": qr_payload,
+        "status": reservation.status,
+        "vehicle_number": reservation.vehicle_number,
+        "vehicle_type": reservation.vehicle_type or 'Car',
+        "lot_name": lot.prime_location_name if lot else reservation.venue_name,
+        "floor_name": reservation.floor_name or (spot.floor_name if spot else 'Ground Floor'),
+        "spot_number": spot.spot_number if spot else reservation.spot_number,
         "location_hierarchy": reservation.location_hierarchy or reservation.location_path,
         "parking_timestamp": format_iso(reservation.parking_timestamp),
-        "leaving_timestamp": format_iso(reservation.leaving_timestamp),
-        "duration_hours": round(duration_hours, 2),
-        "duration_seconds": reservation.duration_seconds,
-        "duration_formatted": reservation.duration_formatted,
-        "grace_period_applied": reservation.grace_period_applied,
-        "overstay_penalty_cost": reservation.overstay_penalty_cost,
-        "parking_cost": reservation.parking_cost,
-        "status": reservation.status
+        "scheduled_start_time": format_iso(reservation.scheduled_start_time),
+        "scheduled_end_time": format_iso(reservation.scheduled_end_time)
     }), 200
+
+
+@app.route('/api/gate/scan', methods=['POST'])
+def gate_scan_barrier():
+    """
+    Automated Gate Barrier Scanner (Entry / Exit / Commuter Pass):
+    Accepts QR payloads such as:
+      - 'SMARTPARK:RES:<id>:<plate>'
+      - 'RES-000042' or '42'
+      - 'SMARTPARK:PASS:<pass_code>:<plate>'
+      - 'COMM-...'
+    Actions:
+      - Entry: Activates pre-booked or scheduled reservation, verifies slot, raises boom barrier.
+      - Exit: Vacates spot, computes elapsed tariff + overstay penalty, releases bay, raises boom barrier.
+      - Commuter Pass: Validates active date window, raises boom barrier.
+    """
+    data = request.get_json(silent=True) or {}
+    qr_data = str(data.get("qr_data", "")).strip()
+    gate_mode = str(data.get("gate_type", "auto")).lower().strip() # 'auto', 'entry', 'exit'
+
+    if not qr_data:
+        return jsonify({
+            "authorized": False,
+            "gate_action": "REJECT",
+            "barrier_state": "CLOSED",
+            "error": "Missing QR code payload or scan data"
+        }), 400
+
+    now = datetime.now(timezone.utc)
+
+    # 1. Parse payload type
+    res_id = None
+    pass_code = None
+
+    if qr_data.startswith("SMARTPARK:RES:"):
+        parts = qr_data.split(":")
+        if len(parts) >= 3 and parts[2].isdigit():
+            res_id = int(parts[2])
+    elif qr_data.startswith("SMARTPARK:PASS:"):
+        parts = qr_data.split(":")
+        if len(parts) >= 3:
+            pass_code = parts[2]
+    elif qr_data.startswith("RES-"):
+        code_part = qr_data.replace("RES-", "")
+        if code_part.isdigit():
+            res_id = int(code_part)
+    elif qr_data.isdigit():
+        res_id = int(qr_data)
+    else:
+        # Check if it matches a subscription pass code
+        sub_check = Subscription.query.filter_by(pass_code=qr_data).first()
+        if sub_check:
+            pass_code = sub_check.pass_code
+
+    # Case A: Commuter Pass / Subscription
+    if pass_code:
+        sub = Subscription.query.filter_by(pass_code=pass_code).first()
+        if not sub:
+            return jsonify({
+                "authorized": False,
+                "gate_action": "REJECT",
+                "barrier_state": "CLOSED",
+                "error": f"Commuter pass '{pass_code}' not found in registry"
+            }), 404
+
+        # Date validity check
+        end_utc = sub.end_date if sub.end_date.tzinfo else sub.end_date.replace(tzinfo=timezone.utc)
+        start_utc = sub.start_date if sub.start_date.tzinfo else sub.start_date.replace(tzinfo=timezone.utc)
+
+        if sub.status == 'cancelled':
+            return jsonify({
+                "authorized": False,
+                "gate_action": "REJECT",
+                "barrier_state": "CLOSED",
+                "error": "Commuter pass has been cancelled"
+            }), 403
+
+        if now > end_utc:
+            sub.status = 'expired'
+            db.session.commit()
+            return jsonify({
+                "authorized": False,
+                "gate_action": "REJECT",
+                "barrier_state": "CLOSED",
+                "error": f"Commuter pass expired on {end_utc.strftime('%Y-%m-%d')}"
+            }), 403
+
+        if now < start_utc:
+            return jsonify({
+                "authorized": False,
+                "gate_action": "REJECT",
+                "barrier_state": "CLOSED",
+                "error": f"Commuter pass not yet valid (Starts {start_utc.strftime('%Y-%m-%d')})"
+            }), 403
+
+        lot_name = sub.parking_lot.prime_location_name if sub.parking_lot else 'Parking Facility'
+        deck_info = sub.parking_floor.floor_name if sub.parking_floor else 'All Decks'
+        spot_info = sub.parking_spot.spot_number if sub.parking_spot else 'Floating Access'
+
+        return jsonify({
+            "authorized": True,
+            "gate_action": "OPEN",
+            "barrier_state": "OPEN",
+            "pass_type": "commuter_subscription",
+            "message": f"Gate barrier raised! Valid {sub.billing_cycle.title()} Pass for vehicle {sub.vehicle_plate}",
+            "details": {
+                "pass_code": sub.pass_code,
+                "pass_type": sub.pass_type,
+                "billing_cycle": sub.billing_cycle,
+                "vehicle_plate": sub.vehicle_plate,
+                "lot_name": lot_name,
+                "deck": deck_info,
+                "bay": spot_info,
+                "valid_until": format_iso(sub.end_date)
+            }
+        }), 200
+
+    # Case B: Reservation Spot
+    if res_id:
+        reservation = db.session.get(Reservation, res_id)
+        if not reservation:
+            return jsonify({
+                "authorized": False,
+                "gate_action": "REJECT",
+                "barrier_state": "CLOSED",
+                "error": f"Reservation #{res_id} not found"
+            }), 404
+
+        # Determine if this scan is Entry or Exit
+        is_entry = (gate_mode == 'entry') or (gate_mode == 'auto' and reservation.status == 'scheduled')
+        is_exit = (gate_mode == 'exit') or (gate_mode == 'auto' and reservation.status == 'active')
+
+        if reservation.status == 'completed':
+            return jsonify({
+                "authorized": False,
+                "gate_action": "REJECT",
+                "barrier_state": "CLOSED",
+                "error": f"Reservation #{res_id} has already been completed and vacated"
+            }), 400
+
+        # ENTRY SCAN
+        if is_entry:
+            reservation.status = 'active'
+            reservation.parking_timestamp = now
+            if reservation.parking_spot:
+                reservation.parking_spot.status = 'O'
+            db.session.commit()
+
+            # SSE broadcast
+            if reservation.parking_spot:
+                try:
+                    spot_broadcaster.broadcast({
+                        "event": "spot_occupied",
+                        "spot_id": reservation.parking_spot.id,
+                        "lot_id": reservation.parking_spot.lot_id,
+                        "floor_id": reservation.floor_id,
+                        "floor_number": reservation.floor_number,
+                        "spot_number": reservation.parking_spot.spot_number,
+                        "spot_type": reservation.parking_spot.spot_type,
+                        "status": "O",
+                        "vehicle_number": reservation.vehicle_number,
+                        "booking_type": reservation.booking_type,
+                        "timestamp": format_iso(now)
+                    })
+                except Exception as e:
+                    app.logger.warning(f"SSE broadcast error: {e}")
+
+            spot_num = reservation.parking_spot.spot_number if reservation.parking_spot else reservation.spot_number
+            return jsonify({
+                "authorized": True,
+                "gate_action": "OPEN",
+                "barrier_state": "OPEN",
+                "scan_type": "ENTRY",
+                "message": f"Check-in authorized! Welcome, please proceed to Bay {spot_num}.",
+                "reservation": {
+                    "id": reservation.id,
+                    "pass_code": f"RES-{reservation.id:06d}",
+                    "vehicle_number": reservation.vehicle_number,
+                    "location_hierarchy": reservation.location_hierarchy or reservation.location_path,
+                    "spot_number": spot_num,
+                    "parking_timestamp": format_iso(reservation.parking_timestamp),
+                    "status": reservation.status
+                }
+            }), 200
+
+        # EXIT SCAN
+        if is_exit:
+            checkout = process_reservation_checkout(reservation, now)
+            penalty_note = f" (Includes ₹{checkout['overstay_penalty_cost']:.2f} overstay surcharge)" if checkout["overstay_penalty_cost"] > 0 else ""
+            grace_note = " (Free Grace Period Applied)" if checkout["grace_period_applied"] else ""
+            return jsonify({
+                "authorized": True,
+                "gate_action": "OPEN",
+                "barrier_state": "OPEN",
+                "scan_type": "EXIT",
+                "message": f"Exit authorized! Gate barrier raised. Total: ₹{checkout['parking_cost']:.2f}{grace_note}{penalty_note}",
+                "checkout": checkout
+            }), 200
+
+        # If not matching entry or exit conditions
+        return jsonify({
+            "authorized": False,
+            "gate_action": "REJECT",
+            "barrier_state": "CLOSED",
+            "error": f"Reservation status '{reservation.status}' does not match gate mode '{gate_mode}'"
+        }), 400
+
+    return jsonify({
+        "authorized": False,
+        "gate_action": "REJECT",
+        "barrier_state": "CLOSED",
+        "error": f"Unrecognized QR payload format: '{qr_data}'"
+    }), 400
 
 
 @app.route('/api/reservations', methods=['GET'])
@@ -2094,6 +2358,8 @@ def get_reservations():
         
         result.append({
             "id": r.id,
+            "pass_code": f"RES-{r.id:06d}",
+            "qr_payload": f"SMARTPARK:RES:{r.id}:{r.vehicle_number or 'UNKNOWN'}",
             "spot_id": r.spot_id,
             "parking_spot_id": r.spot_id,
             "spot_number": spot_num,
@@ -2338,6 +2604,7 @@ def get_user_subscriptions():
             {
                 "id": s.id,
                 "pass_code": s.pass_code,
+                "qr_payload": f"SMARTPARK:PASS:{s.pass_code}:{s.vehicle_plate or 'UNKNOWN'}",
                 "lot_id": s.lot_id,
                 "lot_name": s.parking_lot.prime_location_name if s.parking_lot else 'Parking Facility',
                 "floor_id": s.floor_id,
@@ -2438,6 +2705,7 @@ def create_subscription():
         "subscription": {
             "id": sub.id,
             "pass_code": sub.pass_code,
+            "qr_payload": f"SMARTPARK:PASS:{sub.pass_code}:{sub.vehicle_plate or 'UNKNOWN'}",
             "lot_name": lot.prime_location_name,
             "pass_type": sub.pass_type,
             "billing_cycle": sub.billing_cycle,

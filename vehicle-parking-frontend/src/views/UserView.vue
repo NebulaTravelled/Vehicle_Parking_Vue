@@ -70,7 +70,7 @@
       
       <!-- Clean Secondary Tab Navigation -->
       <div class="bg-white border-bottom px-3 px-md-4">
-        <div class="container-fluid px-0">
+        <div class="container-fluid px-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
           <ul class="nav nav-pills gap-1 py-2 user-nav-tabs">
             <li class="nav-item">
               <button
@@ -132,6 +132,16 @@
               </button>
             </li>
           </ul>
+          <div class="py-1">
+            <button
+              class="btn btn-outline-dark btn-sm rounded-pill fw-semibold px-3 shadow-xs d-flex align-items-center gap-1.5"
+              @click="openGateSimulator()"
+              title="Test QR scanning at boom barrier"
+            >
+              <i class="bi bi-shield-check text-success"></i>
+              <span>Gate Barrier Simulator</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -237,14 +247,32 @@
 
                     </div>
 
-                    <!-- Vacate / Release Action -->
+                    <!-- Pass Actions & Vacate / Release Action -->
+                    <div class="d-flex gap-2 mb-2">
+                      <button 
+                        class="btn btn-dark btn-sm flex-grow-1 py-1.5 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-1.5"
+                        @click="openQrModal(res, 'reservation')"
+                      >
+                        <i class="bi bi-qr-code"></i>
+                        <span>Digital Pass</span>
+                      </button>
+                      <button 
+                        class="btn btn-outline-primary btn-sm py-1.5 px-3 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-1"
+                        @click="openGateSimulator(res, 'exit')"
+                        title="Simulate Boom Barrier Exit Scan"
+                      >
+                        <i class="bi bi-shield-check"></i>
+                        <span>Gate Scan</span>
+                      </button>
+                    </div>
+
                     <button 
-                      class="btn btn-outline-danger btn-sm w-100 py-2 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-2"
+                      class="btn btn-outline-danger btn-sm w-100 py-1.5 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-1.5"
                       @click="handleVacateSpot(res.id)" 
                       :disabled="vacating"
                     >
                       <i class="bi bi-box-arrow-left"></i>
-                      <span>{{ vacating ? 'Releasing Spot...' : 'Vacate & End Session' }}</span>
+                      <span>{{ vacating ? 'Releasing Spot...' : 'Manual Vacate' }}</span>
                     </button>
                   </div>
                 </div>
@@ -658,14 +686,23 @@
                       </span>
                     </td>
                     <td>
-                      <button
-                        v-if="res.status === 'active' || res.status === 'scheduled'"
-                        class="btn btn-danger btn-xs rounded-pill px-2.5"
-                        @click="handleVacateSpot(res.id)"
-                      >
-                        Vacate
-                      </button>
-                      <span v-else class="text-muted x-small">Ended</span>
+                      <div class="d-flex align-items-center gap-1">
+                        <button
+                          class="btn btn-outline-dark btn-xs rounded-pill px-2"
+                          @click="openQrModal(res, 'reservation')"
+                          title="View Digital QR Pass Ticket"
+                        >
+                          <i class="bi bi-qr-code"></i> Pass
+                        </button>
+                        <button
+                          v-if="res.status === 'active' || res.status === 'scheduled'"
+                          class="btn btn-outline-danger btn-xs rounded-pill px-2"
+                          @click="handleVacateSpot(res.id)"
+                        >
+                          Vacate
+                        </button>
+                        <span v-else class="text-muted x-small ms-1">Ended</span>
+                      </div>
                     </td>
                   </tr>
                   <tr v-if="filteredReservations.length === 0">
@@ -759,14 +796,28 @@
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center border-top pt-2">
-                      <span class="x-small text-muted">Pass #{{ sub.id }}</span>
                       <button 
-                        v-if="sub.status === 'active'"
-                        class="btn btn-outline-danger btn-xs rounded-pill px-2.5"
-                        @click="cancelPass(sub.id)"
+                        class="btn btn-outline-dark btn-xs rounded-pill px-2.5"
+                        @click="openQrModal(sub, 'subscription')"
                       >
-                        Cancel Pass
+                        <i class="bi bi-qr-code me-1"></i> QR Pass
                       </button>
+                      <div class="d-flex align-items-center gap-1">
+                        <button 
+                          class="btn btn-outline-primary btn-xs rounded-pill px-2"
+                          @click="openGateSimulator(sub, 'auto')"
+                          title="Simulate Boom Barrier Clearance"
+                        >
+                          <i class="bi bi-shield-check"></i> Scan
+                        </button>
+                        <button 
+                          v-if="sub.status === 'active'"
+                          class="btn btn-outline-danger btn-xs rounded-pill px-2"
+                          @click="cancelPass(sub.id)"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
 
                   </div>
@@ -1269,6 +1320,289 @@
         </div>
       </div>
 
+      <!-- ========================================================= -->
+      <!-- MODAL: DIGITAL QR PARKING PASS TICKET                     -->
+      <!-- ========================================================= -->
+      <div v-if="showQrModal" class="modal-backdrop fade show"></div>
+      <div v-if="showQrModal" class="modal fade show d-block" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 440px;">
+          <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white">
+            
+            <!-- Pass Header (Boarding Pass Theme) -->
+            <div class="bg-dark text-white p-4 position-relative">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5 small fw-semibold">
+                  {{ qrModalType === 'reservation' ? '🎟️ ACTIVE PARKING PASS' : '⭐ COMMUTER PASS' }}
+                </span>
+                <button type="button" class="btn-close btn-close-white" @click="showQrModal = false"></button>
+              </div>
+              <h5 class="fw-bold mb-0 text-white mt-2">
+                {{ (qrModalData && (qrModalData.lot_name || qrModalData.venue_name)) || 'Antigravity Parking Facility' }}
+              </h5>
+              <div class="text-white-50 small mt-0.5">
+                Pass Code: <strong class="text-warning font-monospace">{{ qrModalData?.pass_code || ('RES-' + (qrModalData?.id || '000000')) }}</strong>
+              </div>
+            </div>
+
+            <!-- Ticket Perforated Divider Bar -->
+            <div class="ticket-perforation-line position-relative"></div>
+
+            <div class="modal-body p-4 text-center">
+
+              <!-- QR Code Card -->
+              <div class="bg-white p-3 rounded-4 border shadow-xs d-inline-block position-relative mb-3 qr-card-glow">
+                <div v-if="qrGenerating" class="py-5 px-4 text-muted">
+                  <div class="spinner-border text-primary mb-2" role="status"></div>
+                  <div class="small">Rendering High-Resolution QR...</div>
+                </div>
+                <img 
+                  v-else-if="qrDataUrl" 
+                  :src="qrDataUrl" 
+                  alt="Digital Parking Pass QR Code" 
+                  class="img-fluid rounded-3" 
+                  style="max-width: 240px; display: block;" 
+                />
+                <div v-else class="text-danger py-4 small">
+                  QR Code generation failed.
+                </div>
+                <div class="x-small text-muted mt-2 font-monospace">
+                  Scan at Boom Barrier Gate
+                </div>
+              </div>
+
+              <!-- Vehicle & Space Allotment Strip -->
+              <div class="bg-light p-3 rounded-3 border text-start mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1.5">
+                  <span class="text-muted small">Registered Plate:</span>
+                  <div class="d-flex align-items-center gap-1">
+                    <span>{{ getVehicleTypeIcon(qrModalData?.vehicle_type) }}</span>
+                    <strong class="font-monospace text-dark fs-6">{{ qrModalData?.vehicle_number || qrModalData?.vehicle_plate }}</strong>
+                  </div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-1.5" v-if="qrModalData?.floor_name || qrModalData?.spot_number">
+                  <span class="text-muted small">Bay Allotment:</span>
+                  <span class="badge bg-dark text-white font-monospace">
+                    {{ qrModalData?.floor_name || 'Ground' }} • Bay #{{ qrModalData?.spot_number }}
+                  </span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mb-1" v-if="qrModalData?.scheduled_end_time || qrModalData?.end_date">
+                  <span class="text-muted small">Valid Until:</span>
+                  <span class="fw-semibold text-primary small">
+                    {{ qrModalData?.scheduled_end_time ? formatTime(qrModalData.scheduled_end_time) : new Date(qrModalData.end_date).toLocaleDateString() }}
+                  </span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center border-top pt-1 text-muted x-small">
+                  <span>Hierarchy:</span>
+                  <span class="text-truncate" style="max-width: 220px;">{{ qrModalData?.location_hierarchy || qrModalData?.location_path || 'Prime Lot' }}</span>
+                </div>
+              </div>
+
+              <!-- Encoded Data Pill -->
+              <div class="bg-slate-100 p-2 rounded-2 border text-muted x-small font-monospace text-break mb-3 text-start">
+                <strong>Payload:</strong> {{ qrModalData?.qr_payload || ('SMARTPARK:RES:' + (qrModalData?.id || '') + ':' + (qrModalData?.vehicle_number || '')) }}
+              </div>
+
+              <!-- Actions -->
+              <div class="row g-2">
+                <div class="col-6">
+                  <button class="btn btn-outline-dark btn-sm w-100 rounded-pill py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5" @click="downloadQrPass">
+                    <i class="bi bi-download"></i> Save PNG
+                  </button>
+                </div>
+                <div class="col-6">
+                  <button class="btn btn-primary btn-sm w-100 rounded-pill py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5 shadow-xs" @click="openGateSimulator(qrModalData); showQrModal = false">
+                    <i class="bi bi-shield-check"></i> Test Gate Scan
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="modal-footer border-0 pt-0 pb-3 justify-content-center">
+              <button type="button" class="btn btn-light btn-sm rounded-pill px-4 text-secondary" @click="showQrModal = false">
+                Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- MODAL: BOOM BARRIER & GATE SCANNER SIMULATOR             -->
+      <!-- ========================================================= -->
+      <div v-if="showGateModal" class="modal-backdrop fade show"></div>
+      <div v-if="showGateModal" class="modal fade show d-block" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 580px;">
+          <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white">
+            
+            <div class="modal-header bg-slate-50 border-bottom px-4 py-3">
+              <div>
+                <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                  <i class="bi bi-shield-check text-primary"></i>
+                  <span>Automated Gate Barrier Simulator</span>
+                </h5>
+                <p class="text-muted small mb-0">Simulate Entry / Exit optical scanner with real-time boom barrier actuation.</p>
+              </div>
+              <button type="button" class="btn-close" @click="showGateModal = false"></button>
+            </div>
+
+            <div class="modal-body p-4">
+
+              <!-- Realistic Boom Barrier Animation Canvas -->
+              <div class="boom-barrier-stage p-4 rounded-4 mb-3 text-center position-relative overflow-hidden" :class="barrierState === 'OPEN' ? 'stage-open' : 'stage-closed'">
+                
+                <!-- Status Badge -->
+                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 fw-bold small shadow-xs" :class="barrierState === 'OPEN' ? 'bg-success text-white' : (barrierState === 'SCANNING' ? 'bg-warning text-dark' : 'bg-danger text-white')">
+                  <span class="traffic-light-dot" :class="barrierState === 'OPEN' ? 'traffic-green' : (barrierState === 'SCANNING' ? 'traffic-yellow' : 'traffic-red')"></span>
+                  <span>{{ barrierState === 'OPEN' ? 'GATE RAISED - CLEAR TO PASS' : (barrierState === 'SCANNING' ? 'VALIDATING QR CODE...' : 'GATE CLOSED - SCAN PASS') }}</span>
+                </div>
+
+                <!-- Barrier Mechanism Rig -->
+                <div class="barrier-rig d-flex align-items-end justify-content-center position-relative mx-auto my-3" style="height: 120px; width: 320px;">
+                  
+                  <!-- Heavy Duty Pivot Cabinet Post -->
+                  <div class="barrier-pivot-post position-relative rounded-2 shadow-sm">
+                    <div class="pivot-ring"></div>
+                    <div class="pivot-indicator" :class="barrierState === 'OPEN' ? 'bg-success' : 'bg-danger'"></div>
+                  </div>
+
+                  <!-- Rotating Boom Arm -->
+                  <div class="barrier-arm-container">
+                    <div class="barrier-arm shadow-sm" :class="{ 'arm-raised': barrierState === 'OPEN' }">
+                      <div class="barrier-stripe" v-for="n in 8" :key="n"></div>
+                    </div>
+                  </div>
+
+                </div>
+
+                <div class="small text-muted font-monospace mt-2">
+                  Optical Scanner: {{ barrierState === 'SCANNING' ? 'Beam Active 📡' : 'Standby' }}
+                </div>
+              </div>
+
+              <!-- Quick Selector: Load from Current Bookings / Passes -->
+              <div class="mb-3" v-if="activeReservations.length > 0 || subscriptions.length > 0">
+                <label class="form-label small fw-bold text-dark">Quick Select Active Pass:</label>
+                <div class="d-flex flex-wrap gap-1.5">
+                  <button 
+                    v-for="r in activeReservations" 
+                    :key="'g-res-' + r.id" 
+                    class="btn btn-xs rounded-pill"
+                    :class="gateForm.qr_data === (r.qr_payload || ('SMARTPARK:RES:' + r.id + ':' + r.vehicle_number)) ? 'btn-primary' : 'btn-outline-secondary'"
+                    @click="selectGatePass(r.qr_payload || ('SMARTPARK:RES:' + r.id + ':' + r.vehicle_number))"
+                  >
+                    🚗 Res #{{ r.id }} (Bay {{ r.spot_number }})
+                  </button>
+                  <button 
+                    v-for="s in subscriptions.filter(x => x.status === 'active')" 
+                    :key="'g-sub-' + s.id" 
+                    class="btn btn-xs rounded-pill"
+                    :class="gateForm.qr_data === (s.qr_payload || ('SMARTPARK:PASS:' + s.pass_code + ':' + s.vehicle_plate)) ? 'btn-primary' : 'btn-outline-secondary'"
+                    @click="selectGatePass(s.qr_payload || ('SMARTPARK:PASS:' + s.pass_code + ':' + s.vehicle_plate))"
+                  >
+                    🎟️ Pass {{ s.pass_code }}
+                  </button>
+                </div>
+              </div>
+
+              <!-- Gate Mode Selector -->
+              <div class="mb-3">
+                <label class="form-label small fw-bold text-dark">Scanner Terminal Mode:</label>
+                <div class="btn-group w-100" role="group">
+                  <input type="radio" class="btn-check" name="gateTypeRadio" id="gtAuto" value="auto" v-model="gateForm.gate_type" autocomplete="off" checked>
+                  <label class="btn btn-sm btn-outline-primary fw-medium" for="gtAuto">⚡ Auto Detect</label>
+
+                  <input type="radio" class="btn-check" name="gateTypeRadio" id="gtEntry" value="entry" v-model="gateForm.gate_type" autocomplete="off">
+                  <label class="btn btn-sm btn-outline-primary fw-medium" for="gtEntry">🟢 Entry Gate</label>
+
+                  <input type="radio" class="btn-check" name="gateTypeRadio" id="gtExit" value="exit" v-model="gateForm.gate_type" autocomplete="off">
+                  <label class="btn btn-sm btn-outline-primary fw-medium" for="gtExit">🔴 Exit Gate</label>
+                </div>
+              </div>
+
+              <!-- QR Code Payload Input Field -->
+              <div class="mb-3">
+                <label class="form-label small fw-bold text-dark">QR Token / Barcode Payload:</label>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text bg-white text-muted"><i class="bi bi-qr-code-scan"></i></span>
+                  <input 
+                    v-model="gateForm.qr_data" 
+                    type="text" 
+                    class="form-control font-monospace" 
+                    placeholder="e.g. SMARTPARK:RES:12:KA01AB1234 or RES-000012"
+                    required 
+                  />
+                  <button class="btn btn-dark fw-bold px-3" @click="executeGateScan" :disabled="gateScanning">
+                    <span v-if="gateScanning" class="spinner-border spinner-border-sm me-1" role="status"></span>
+                    <span>{{ gateScanning ? 'Scanning...' : 'Trigger Scan' }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Scan Result Feedback Notification -->
+              <div v-if="gateResult" class="alert alert-success py-2.5 px-3 rounded-3 shadow-xs border-success-subtle mb-0 small">
+                <div class="d-flex align-items-center gap-2 mb-1.5">
+                  <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                  <strong class="fs-6 text-success">{{ gateResult.message }}</strong>
+                </div>
+
+                <!-- Breakdown if Exit Checkout -->
+                <div v-if="gateResult.checkout" class="bg-white p-2.5 rounded-3 border mt-2">
+                  <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Total Dwell Duration:</span>
+                    <strong class="font-monospace text-dark">{{ gateResult.checkout.duration_formatted || (gateResult.checkout.duration_hours + ' hrs') }}</strong>
+                  </div>
+                  <div v-if="gateResult.checkout.grace_period_applied" class="badge bg-success-subtle text-success mb-1">
+                    ✓ 15-Min Free Grace Period Applied (₹0 Fee)
+                  </div>
+                  <div v-if="gateResult.checkout.overstay_penalty_cost > 0" class="d-flex justify-content-between mb-1 text-danger">
+                    <span>Overstay Surcharge:</span>
+                    <strong class="font-monospace">+₹{{ gateResult.checkout.overstay_penalty_cost.toFixed(2) }}</strong>
+                  </div>
+                  <div class="d-flex justify-content-between border-top pt-1 fs-6">
+                    <strong>Total Amount Charged:</strong>
+                    <strong class="text-success font-monospace">₹{{ gateResult.checkout.parking_cost.toFixed(2) }}</strong>
+                  </div>
+                </div>
+
+                <!-- Commuter Pass details if subscription -->
+                <div v-if="gateResult.details" class="bg-white p-2.5 rounded-3 border mt-2">
+                  <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Pass Type:</span>
+                    <strong class="text-capitalize text-dark">{{ gateResult.details.pass_type }} ({{ gateResult.details.billing_cycle }})</strong>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted">Valid Deck & Bay:</span>
+                    <strong class="text-dark">{{ gateResult.details.deck }} • {{ gateResult.details.bay }}</strong>
+                  </div>
+                </div>
+
+              </div>
+
+              <div v-if="gateError" class="alert alert-danger py-2.5 px-3 rounded-3 shadow-xs border-danger-subtle mb-0 small d-flex align-items-center gap-2">
+                <i class="bi bi-x-circle-fill text-danger fs-5"></i>
+                <div>
+                  <strong class="d-block text-danger">Access Denied:</strong>
+                  <span>{{ gateError }}</span>
+                </div>
+              </div>
+
+            </div>
+
+            <div class="modal-footer border-0 pt-0 pb-3 px-4 d-flex justify-content-between">
+              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="resetBarrier">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Gate
+              </button>
+              <button type="button" class="btn btn-dark btn-sm rounded-pill px-4" @click="showGateModal = false">
+                Close
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
     </div>
   </div>
 </template>
@@ -1277,6 +1611,7 @@
 import UserLogin from '../components/UserLogin.vue'
 import UserRegister from '../components/UserRegister.vue'
 import axios from 'axios'
+import QRCode from 'qrcode'
 
 export default {
   name: 'UserView',
@@ -1346,7 +1681,21 @@ export default {
       },
       lotSearchQuery: '',
       activeQuickFilter: 'all',
-      eventSource: null
+      eventSource: null,
+      showQrModal: false,
+      qrModalData: null,
+      qrModalType: 'reservation',
+      qrDataUrl: '',
+      qrGenerating: false,
+      showGateModal: false,
+      gateForm: {
+        qr_data: '',
+        gate_type: 'auto'
+      },
+      gateScanning: false,
+      gateResult: null,
+      gateError: '',
+      barrierState: 'CLOSED'
     }
   },
   computed: {
@@ -1801,6 +2150,7 @@ export default {
         this.fetchLots()
         this.fetchReservations()
         this.fetchVehicles()
+        this.openQrModal(res.data, 'reservation')
       } catch (err) {
         this.showAlert(err.response?.data?.error || 'Booking failed', 'danger')
       } finally {
@@ -1901,9 +2251,12 @@ export default {
           vehicle_type: this.passForm.vehicle_type || 'Car'
         }
         const res = await axios.post('http://localhost:5000/api/subscriptions', payload, this.getAuthHeaders())
-        this.showAlert(`Pass activated successfully! Pass Code: ${res.data.pass_code}`)
+        this.showAlert(`Pass activated successfully! Pass Code: ${res.data.subscription?.pass_code || res.data.pass_code}`)
         this.showPassModal = false
         this.fetchSubscriptions()
+        if (res.data.subscription) {
+          this.openQrModal(res.data.subscription, 'subscription')
+        }
       } catch (err) {
         this.showAlert(err.response?.data?.error || 'Failed to purchase pass', 'danger')
       } finally {
@@ -1947,6 +2300,124 @@ export default {
       if (this.activeTab === 'reservations' || this.activeTab === 'dashboard') {
         this.fetchReservations()
       }
+    },
+    async openQrModal(item, type = 'reservation') {
+      this.qrModalType = type
+      this.qrModalData = item
+      this.qrGenerating = true
+      this.showQrModal = true
+      try {
+        let payload = item.qr_payload
+        if (!payload) {
+          if (type === 'reservation') {
+            payload = `SMARTPARK:RES:${item.id || item.reservation_id}:${item.vehicle_number || 'UNKNOWN'}`
+          } else {
+            payload = `SMARTPARK:PASS:${item.pass_code}:${item.vehicle_plate || 'UNKNOWN'}`
+          }
+        }
+        this.qrDataUrl = await QRCode.toDataURL(payload, {
+          width: 320,
+          margin: 2,
+          color: {
+            dark: '#0f172a',
+            light: '#ffffff'
+          },
+          errorCorrectionLevel: 'H'
+        })
+      } catch (err) {
+        console.error('Failed to generate QR code:', err)
+        this.showAlert('Could not generate QR Code image', 'danger')
+      } finally {
+        this.qrGenerating = false
+      }
+    },
+    downloadQrPass() {
+      if (!this.qrDataUrl) return
+      const link = document.createElement('a')
+      const code = (this.qrModalData && (this.qrModalData.pass_code || `RES-${this.qrModalData.id || this.qrModalData.reservation_id}`)) || 'TICKET'
+      link.download = `SmartPark-Pass-${code}.png`
+      link.href = this.qrDataUrl
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    },
+    printQrPass() {
+      window.print()
+    },
+    openGateSimulator(item = null, gateType = 'auto') {
+      this.showGateModal = true
+      this.gateScanning = false
+      this.gateResult = null
+      this.gateError = ''
+      this.barrierState = 'CLOSED'
+      this.gateForm.gate_type = gateType || 'auto'
+
+      if (item) {
+        if (item.qr_payload) {
+          this.gateForm.qr_data = item.qr_payload
+        } else if (item.pass_code && item.vehicle_plate) {
+          this.gateForm.qr_data = `SMARTPARK:PASS:${item.pass_code}:${item.vehicle_plate}`
+        } else if (item.pass_code) {
+          this.gateForm.qr_data = item.pass_code
+        } else if (item.id || item.reservation_id) {
+          const resId = item.id || item.reservation_id
+          this.gateForm.qr_data = `SMARTPARK:RES:${resId}:${item.vehicle_number || 'UNKNOWN'}`
+        }
+      } else if (!this.gateForm.qr_data) {
+        if (this.activeReservations.length > 0) {
+          const first = this.activeReservations[0]
+          this.gateForm.qr_data = first.qr_payload || `SMARTPARK:RES:${first.id}:${first.vehicle_number || 'UNKNOWN'}`
+        } else if (this.reservations.length > 0) {
+          const first = this.reservations[0]
+          this.gateForm.qr_data = first.qr_payload || `SMARTPARK:RES:${first.id}:${first.vehicle_number || 'UNKNOWN'}`
+        } else if (this.subscriptions.length > 0) {
+          const first = this.subscriptions[0]
+          this.gateForm.qr_data = first.qr_payload || `SMARTPARK:PASS:${first.pass_code}:${first.vehicle_plate || 'UNKNOWN'}`
+        }
+      }
+    },
+    selectGatePass(qrString) {
+      this.gateForm.qr_data = qrString
+      this.gateResult = null
+      this.gateError = ''
+      this.barrierState = 'CLOSED'
+    },
+    async executeGateScan() {
+      if (!this.gateForm.qr_data || !this.gateForm.qr_data.trim()) {
+        this.gateError = 'Please provide or select a QR Code payload string.'
+        return
+      }
+      this.gateScanning = true
+      this.gateError = ''
+      this.gateResult = null
+      this.barrierState = 'SCANNING'
+
+      try {
+        const payload = {
+          qr_data: this.gateForm.qr_data.trim(),
+          gate_type: this.gateForm.gate_type
+        }
+        const res = await axios.post('http://localhost:5000/api/gate/scan', payload)
+        this.gateResult = res.data
+        if (res.data.authorized && res.data.barrier_state === 'OPEN') {
+          this.barrierState = 'OPEN'
+        } else {
+          this.barrierState = 'CLOSED'
+        }
+        // Refresh live listings
+        this.fetchReservations()
+        this.fetchLots()
+      } catch (err) {
+        this.barrierState = 'CLOSED'
+        this.gateError = err.response?.data?.error || 'Gate barrier rejected the QR code scan.'
+      } finally {
+        this.gateScanning = false
+      }
+    },
+    resetBarrier() {
+      this.barrierState = 'CLOSED'
+      this.gateResult = null
+      this.gateError = ''
     }
   }
 }
@@ -2085,5 +2556,143 @@ export default {
 
 .modal {
   z-index: 1050;
+}
+
+/* Digital Ticket Styling */
+.ticket-perforation-line {
+  height: 12px;
+  background-color: #ffffff;
+  border-bottom: 2px dashed #cbd5e1;
+}
+
+.ticket-perforation-line::before,
+.ticket-perforation-line::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  width: 14px;
+  height: 14px;
+  background-color: rgba(15, 23, 42, 0.6);
+  border-radius: 50%;
+}
+
+.ticket-perforation-line::before {
+  left: -7px;
+}
+
+.ticket-perforation-line::after {
+  right: -7px;
+}
+
+.qr-card-glow {
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.12);
+  border: 1px solid #e2e8f0;
+}
+
+/* Boom Barrier Simulator Visualizer */
+.boom-barrier-stage {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  border: 1px solid #334155;
+  transition: all 0.3s ease;
+}
+
+.stage-open {
+  box-shadow: inset 0 0 40px rgba(34, 197, 94, 0.15);
+}
+
+.stage-closed {
+  box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.15);
+}
+
+/* Pivot Cabinet */
+.barrier-pivot-post {
+  width: 32px;
+  height: 70px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border: 2px solid #78350f;
+  margin-right: -10px;
+  z-index: 2;
+}
+
+.pivot-ring {
+  width: 18px;
+  height: 18px;
+  background: #1e293b;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  position: absolute;
+  top: 8px;
+  left: 5px;
+}
+
+.pivot-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 8px;
+  left: 9px;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+}
+
+/* Boom Arm */
+.barrier-arm-container {
+  position: relative;
+  width: 250px;
+  height: 14px;
+  z-index: 1;
+}
+
+.barrier-arm {
+  display: flex;
+  width: 100%;
+  height: 14px;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  border-radius: 4px;
+  overflow: hidden;
+  transform-origin: 0% 50%;
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.barrier-arm.arm-raised {
+  transform: rotate(-72deg);
+}
+
+.barrier-stripe {
+  flex: 1;
+  height: 100%;
+}
+
+.barrier-stripe:nth-child(even) {
+  background-color: #ef4444;
+}
+
+.barrier-stripe:nth-child(odd) {
+  background-color: #ffffff;
+}
+
+/* Traffic Light Indicator Dots */
+.traffic-light-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.traffic-green {
+  background-color: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+}
+
+.traffic-red {
+  background-color: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+.traffic-yellow {
+  background-color: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+  animation: pulse-warning 1s infinite;
 }
 </style>
