@@ -127,7 +127,7 @@
               </div>
               <h3 class="fw-bold mb-0 text-dark">{{ stats.total_spots || 0 }}</h3>
               <small class="text-muted mt-1 d-block">
-                🚗 {{ stats.regular_spots || 0 }} Reg • ♿ {{ stats.handicap_spots || 0 }} Handi
+                {{ stats.regular_spots || 0 }} regular · {{ stats.handicap_spots || 0 }} accessible
               </small>
             </div>
           </div>
@@ -144,7 +144,7 @@
                 <span class="fs-6 text-muted fw-normal">/ {{ stats.total_spots || 0 }}</span>
               </h3>
               <small class="text-muted mt-1 d-block">
-                🔴 {{ stats.occupied_spots || 0 }} Occupied currently
+                {{ stats.occupied_spots || 0 }} occupied
               </small>
             </div>
           </div>
@@ -219,18 +219,18 @@
               All Facilities
             </button>
             <button 
-              class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-              :class="activeLotFilter === 'available' ? 'btn-success text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+              class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+              :class="activeLotFilter === 'available' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
               @click="activeLotFilter = 'available'"
             >
-              🟢 Has Available Slots
+              Has Available Slots
             </button>
             <button 
-              class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-              :class="activeLotFilter === 'multideck' ? 'btn-indigo text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+              class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+              :class="activeLotFilter === 'multideck' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
               @click="activeLotFilter = 'multideck'"
             >
-              🏢 Multi-Floor
+              Multi-Floor
             </button>
             <button
               v-if="lotSearchQuery || activeLotFilter !== 'all'"
@@ -245,8 +245,7 @@
         <!-- Empty State: No Facilities Matching -->
         <div v-if="filteredLots.length === 0" class="card text-center py-5 shadow-xs border-0 rounded-4 bg-white my-4">
           <div class="card-body py-4">
-            <div class="fs-1 text-muted mb-2">🅿️</div>
-            <h5 class="fw-bold text-dark">
+            <h5 class="fw-semibold text-dark">
               {{ lots.length === 0 ? 'No parking spaces created yet' : 'No facilities match your search' }}
             </h5>
             <p class="text-muted small mb-3" style="max-width: 480px; margin: 0 auto;">
@@ -282,34 +281,33 @@
                 <!-- Slot Capacity & Breakdown -->
                 <div class="row g-2 mb-3">
                   <div class="col-6">
-                    <div class="bg-light p-2.5 rounded-3 border text-center">
-                      <div class="x-small text-muted">🚗 Regular Slots</div>
+                    <div class="bg-light p-2 rounded-2 border text-center">
+                      <div class="x-small text-muted">Regular</div>
                       <div class="fw-bold fs-5 text-dark">{{ lot.regular_spots }}</div>
-                      <span class="badge bg-success-subtle text-success small">{{ lot.regular_available }} Free</span>
+                      <span class="text-success x-small fw-medium">{{ lot.regular_available }} free</span>
                     </div>
                   </div>
                   <div class="col-6">
-                    <div class="bg-light p-2.5 rounded-3 border text-center">
-                      <div class="x-small text-muted">♿ Handicap Slots</div>
-                      <div class="fw-bold fs-5 text-primary">{{ lot.handicap_spots }}</div>
-                      <span class="badge bg-info-subtle text-info-emphasis small">{{ lot.handicap_available }} Free</span>
+                    <div class="bg-light p-2 rounded-2 border text-center">
+                      <div class="x-small text-muted">Accessible</div>
+                      <div class="fw-bold fs-5 text-dark">{{ lot.handicap_spots }}</div>
+                      <span class="text-primary x-small fw-medium">{{ lot.handicap_available }} free</span>
                     </div>
                   </div>
                 </div>
 
-                <!-- Multi-Floor Indicator -->
-                <div class="d-flex justify-content-between align-items-center p-2 px-3 bg-light rounded-3 mb-2 small text-secondary border">
-                  <span><i class="bi bi-layers-fill text-indigo me-1"></i> Multi-Floor Facility:</span>
-                  <strong class="text-dark">🏢 {{ lot.floor_count || (lot.floors ? lot.floors.length : 1) }} Floor{{ (lot.floor_count || 1) > 1 ? 's' : '' }} ({{ lot.number_of_spots }} Slots)</strong>
+                <!-- Multi-Floor Indicator & Pricing Summary -->
+                <div class="d-flex justify-content-between align-items-center py-2 px-2.5 bg-light rounded-2 mb-2 small text-secondary border">
+                  <span>Floors</span>
+                  <strong class="text-dark">{{ lot.floor_count || (lot.floors ? lot.floors.length : 1) }} ({{ lot.number_of_spots }} slots)</strong>
                 </div>
 
-                <!-- Dynamic & Tiered Pricing Policy Badges -->
-                <div class="d-flex flex-wrap gap-1 mb-3">
-                  <span class="badge bg-light text-secondary border">⏱️ {{ lot.grace_period_minutes !== undefined ? lot.grace_period_minutes : 15 }}m Grace</span>
-                  <span v-if="lot.daily_rate" class="badge bg-light text-success border">🛡️ ₹{{ lot.daily_rate }}/day</span>
-                  <span v-if="lot.overnight_rate" class="badge bg-light text-primary border">🌙 ₹{{ lot.overnight_rate }} Night</span>
-                  <span v-if="lot.peak_multiplier > 1" class="badge bg-light text-warning-emphasis border">⚡ {{ lot.peak_multiplier }}x Peak</span>
-                  <span class="badge bg-light text-danger border">⚠️ ₹{{ lot.overstay_penalty_rate || 50 }}/h Overstay</span>
+                <div class="text-muted x-small mb-3">
+                  <span>Min. 1h charge</span>
+                  <span v-if="lot.daily_rate"> · ₹{{ lot.daily_rate }}/day cap</span>
+                  <span v-if="lot.overnight_rate"> · ₹{{ lot.overnight_rate }} night</span>
+                  <span v-if="lot.peak_multiplier > 1"> · {{ lot.peak_multiplier }}x peak</span>
+                  <span> · ₹{{ lot.overstay_penalty_rate || 50 }}/h overstay</span>
                 </div>
 
                 <!-- Mini Grid Preview Thumbnail with Floor Selector -->
@@ -384,18 +382,15 @@
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                 <div>
-                  <h4 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-                    <span>📈 Facility Utilization & Business Analytics</span>
-                    <span class="badge bg-primary fs-6">{{ companyUser.company_name || 'Operator' }} Scope</span>
+                  <h4 class="fw-semibold mb-1 text-dark d-flex align-items-center gap-2">
+                    <span>Facility Analytics</span>
+                    <span class="badge bg-light text-secondary border fw-normal fs-6">{{ companyUser.company_name || 'Operator' }}</span>
                   </h4>
-                  <p class="text-muted small mb-0">Multi-deck floor yield, hourly arrival rush patterns, vehicle dwell time and turnover for your facilities.</p>
+                  <p class="text-muted small mb-0">Floor yield, hourly arrival patterns, and vehicle dwell time for your facilities.</p>
                 </div>
                 <div class="d-flex gap-2">
-                  <span class="badge bg-success-subtle text-success border border-success-subtle d-flex align-items-center px-3">
-                    🟢 Live Event Stream Active
-                  </span>
-                  <button class="btn btn-outline-primary btn-sm fw-semibold" @click="fetchAnalytics" :disabled="analyticsLoading">
-                    {{ analyticsLoading ? 'Refreshing Metrics...' : '🔄 Refresh Analytics' }}
+                  <button class="btn btn-outline-secondary btn-sm fw-medium" @click="fetchAnalytics" :disabled="analyticsLoading">
+                    <i class="bi bi-arrow-clockwise me-1"></i>{{ analyticsLoading ? 'Refreshing...' : 'Refresh' }}
                   </button>
                 </div>
               </div>
@@ -433,14 +428,14 @@
                 <div class="col-lg-2 col-md-4 col-sm-6">
                   <div class="card bg-light border-0 p-3 h-100 rounded-3">
                     <span class="text-muted small fw-semibold text-uppercase">Busiest Hour</span>
-                    <h5 class="fw-bold text-warning-emphasis mb-1 mt-2">⚡ {{ analyticsData.summary.peak_rush_hour || '8 - 11 AM' }}</h5>
+                    <h5 class="fw-bold text-dark mb-1 mt-2">{{ analyticsData.summary.peak_rush_hour || '8 - 11 AM' }}</h5>
                     <small class="text-muted">Peak rush period</small>
                   </div>
                 </div>
                 <div class="col-lg-2 col-md-4 col-sm-6">
                   <div class="card bg-light border-0 p-3 h-100 rounded-3">
                     <span class="text-muted small fw-semibold text-uppercase">Top Floor</span>
-                    <h5 class="fw-bold text-primary mb-1 mt-2">🏢 {{ analyticsData.summary.busiest_floor || 'Ground Floor' }}</h5>
+                    <h5 class="fw-bold text-dark mb-1 mt-2">{{ analyticsData.summary.busiest_floor || 'Ground Floor' }}</h5>
                     <small class="text-muted">Highest occupancy floor</small>
                   </div>
                 </div>
@@ -449,12 +444,12 @@
               <!-- 24-Hour Utilization Heatmap -->
               <div class="card border mb-4 rounded-3 overflow-hidden shadow-sm">
                 <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
-                  <h6 class="fw-bold mb-0 text-dark">
-                    <span>🔥 24-Hour Utilization & Arrival Heatmap (00:00 – 23:00)</span>
+                  <h6 class="fw-semibold mb-0 text-dark">
+                    24-Hour Arrival Heatmap (00:00 – 23:00)
                   </h6>
                   <div class="small text-muted d-flex align-items-center gap-2">
-                    <span class="badge bg-warning text-dark">⚡ Peak Hours (8-11 AM, 5-8 PM)</span>
-                    <span class="badge bg-primary text-white">Intensity: 0% → 100%</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Peak (8-11 AM, 5-8 PM)</span>
+                    <span class="text-muted x-small">0% → 100%</span>
                   </div>
                 </div>
                 <div class="card-body p-3">
@@ -490,7 +485,7 @@
                 <div class="col-lg-7">
                   <div class="card border shadow-sm rounded-3 h-100">
                     <div class="card-header bg-white border-bottom p-3">
-                      <h6 class="fw-bold mb-0 text-dark">🏢 Facility Decks Yield & Occupancy Breakdown</h6>
+                      <h6 class="fw-semibold mb-0 text-dark">Floor Yield & Occupancy</h6>
                     </div>
                     <div class="table-responsive">
                       <table class="table table-hover align-middle mb-0 small">
@@ -509,7 +504,7 @@
                           <tr v-for="fl in analyticsData?.floor_analytics || []" :key="'comp-fl-an-' + fl.floor_id">
                             <td>
                               <div class="fw-bold text-dark">{{ fl.lot_name }}</div>
-                              <div class="text-muted x-small">🏢 {{ fl.floor_name }} (L{{ fl.floor_number }})</div>
+                              <div class="text-muted x-small">{{ fl.floor_name }} (L{{ fl.floor_number }})</div>
                             </td>
                             <td>{{ fl.total_spots }}</td>
                             <td><span class="text-danger fw-bold">{{ fl.occupied_spots }}</span> / {{ fl.total_spots }}</td>
@@ -548,7 +543,7 @@
                 <div class="col-lg-5">
                   <div class="card border shadow-sm rounded-3 mb-3">
                     <div class="card-header bg-white border-bottom p-3">
-                      <h6 class="fw-bold mb-0 text-dark">🚗 Vehicle Fleet Distribution</h6>
+                      <h6 class="fw-semibold mb-0 text-dark">Vehicle Fleet Distribution</h6>
                     </div>
                     <div class="card-body p-3">
                       <div v-for="v in analyticsData?.vehicle_breakdown || []" :key="'comp-v-br-' + v.type" class="mb-2">
@@ -569,7 +564,7 @@
 
                   <div class="card border shadow-sm rounded-3">
                     <div class="card-header bg-white border-bottom p-3">
-                      <h6 class="fw-bold mb-0 text-dark">⏱️ Vehicle Dwell Time Turnover</h6>
+                      <h6 class="fw-semibold mb-0 text-dark">Dwell Time Distribution</h6>
                     </div>
                     <div class="card-body p-3">
                       <div v-for="d in analyticsData?.dwell_time_distribution || []" :key="'comp-dw-' + d.bracket" class="mb-2">
@@ -599,11 +594,11 @@
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <div>
-                  <h4 class="fw-bold mb-1 text-dark">🎟️ Facility Passes & Subscriptions</h4>
-                  <p class="text-muted small mb-0">Active corporate and recurring commuter passes registered for your parking spaces.</p>
+                  <h4 class="fw-semibold mb-1 text-dark">Facility Passes & Subscriptions</h4>
+                  <p class="text-muted small mb-0">Active recurring passes registered for your parking spaces.</p>
                 </div>
-                <button class="btn btn-outline-primary btn-sm" @click="fetchSubscriptions" :disabled="subscriptionsLoading">
-                  {{ subscriptionsLoading ? 'Refreshing...' : '🔄 Refresh Passes' }}
+                <button class="btn btn-outline-secondary btn-sm" @click="fetchSubscriptions" :disabled="subscriptionsLoading">
+                  <i class="bi bi-arrow-clockwise me-1"></i>{{ subscriptionsLoading ? 'Refreshing...' : 'Refresh' }}
                 </button>
               </div>
 
@@ -632,7 +627,7 @@
                       </td>
                       <td>
                         <div class="fw-semibold text-primary">{{ sub.lot_name }}</div>
-                        <div class="text-muted x-small">🏢 {{ sub.floor_name }}</div>
+                        <div class="text-muted x-small">{{ sub.floor_name }}</div>
                       </td>
                       <td>
                         <span class="badge bg-light text-secondary border font-monospace">
@@ -640,8 +635,8 @@
                         </span>
                       </td>
                       <td>
-                        <span class="badge" :class="sub.pass_type === 'dedicated' ? 'bg-primary' : 'bg-secondary'">
-                          {{ sub.pass_type === 'dedicated' ? '⭐ Dedicated' : '🔄 Floating' }}
+                        <span class="badge" :class="sub.pass_type === 'dedicated' ? 'bg-dark' : 'bg-secondary'">
+                          {{ sub.pass_type === 'dedicated' ? 'Dedicated' : 'Floating' }}
                         </span>
                       </td>
                       <td class="text-capitalize">{{ sub.billing_cycle }}</td>
@@ -740,9 +735,9 @@
                   <i class="bi bi-tag-fill text-primary"></i> Dynamic & Tiered Pricing Engine
                 </div>
                 <div class="row g-3">
-                  <div class="col-md-4 col-sm-6">
+                  <div class="col-md-6 col-sm-6">
                     <label class="form-label small fw-semibold text-muted mb-1">
-                      🛡️ Daily Rate / 24-hr Cap (₹)
+                      Daily Rate / 24-hr Cap (₹)
                     </label>
                     <input 
                       v-model.number="editSlotForm.daily_rate" 
@@ -755,9 +750,9 @@
                     <div class="form-text x-small">Max ceiling per 24 hours</div>
                   </div>
 
-                  <div class="col-md-4 col-sm-6">
+                  <div class="col-md-6 col-sm-6">
                     <label class="form-label small fw-semibold text-muted mb-1">
-                      🌙 Overnight Flat Tariff (₹)
+                      Overnight Flat Tariff (₹)
                     </label>
                     <input 
                       v-model.number="editSlotForm.overnight_rate" 
@@ -770,9 +765,9 @@
                     <div class="form-text x-small">Flat rate for 10 PM - 7 AM</div>
                   </div>
 
-                  <div class="col-md-4 col-sm-6">
+                  <div class="col-md-6 col-sm-6">
                     <label class="form-label small fw-semibold text-muted mb-1">
-                      ⚡ Peak Hours Multiplier (x)
+                      Peak Hours Multiplier (x)
                     </label>
                     <input 
                       v-model.number="editSlotForm.peak_multiplier" 
@@ -787,22 +782,7 @@
 
                   <div class="col-md-6 col-sm-6">
                     <label class="form-label small fw-semibold text-muted mb-1">
-                      ⏱️ Free Grace Period (Minutes)
-                    </label>
-                    <input 
-                      v-model.number="editSlotForm.grace_period_minutes" 
-                      type="number" 
-                      step="1" 
-                      min="0" 
-                      class="form-control form-control-sm"
-                      placeholder="e.g. 15"
-                    />
-                    <div class="form-text x-small">Free exit window with ₹0 fee</div>
-                  </div>
-
-                  <div class="col-md-6 col-sm-6">
-                    <label class="form-label small fw-semibold text-muted mb-1">
-                      ⚠️ Overstay Penalty Rate (₹ / hr)
+                      Overstay Penalty Rate (₹ / hr)
                     </label>
                     <input 
                       v-model.number="editSlotForm.overstay_penalty_rate" 
@@ -849,7 +829,7 @@
                       :class="activeFloorIdx === idx ? 'active bg-primary text-white shadow-sm' : 'text-dark'"
                       @click="activeFloorIdx = idx"
                     >
-                      🏢 {{ fl.floor_name }}
+                      {{ fl.floor_name }}
                       <span class="badge ms-1" :class="activeFloorIdx === idx ? 'bg-white text-primary' : 'bg-secondary text-white'">
                         {{ getFloorSlotCount(fl) }} slots
                       </span>
@@ -933,7 +913,7 @@
                     :class="activeTool === 'parking' ? 'btn-success text-white shadow-sm ring-active' : 'btn-outline-success bg-white'"
                     @click="activeTool = 'parking'"
                   >
-                    🅿️ Parking Space (Regular)
+                    P · Regular
                   </button>
 
                   <button 
@@ -942,7 +922,7 @@
                     :class="activeTool === 'handicap' ? 'btn-info text-dark shadow-sm ring-active' : 'btn-outline-info bg-white text-dark'"
                     @click="activeTool = 'handicap'"
                   >
-                    ♿ Handicap Space
+                    H · Accessible
                   </button>
 
                   <button 
@@ -951,7 +931,7 @@
                     :class="activeTool === 'ramp_up' ? 'btn-info text-white shadow-sm ring-active' : 'btn-outline-secondary bg-white text-dark'"
                     @click="activeTool = 'ramp_up'"
                   >
-                    🚗⤴️ Ramp Up
+                    ↑ Ramp Up
                   </button>
 
                   <button 
@@ -960,7 +940,7 @@
                     :class="activeTool === 'ramp_down' ? 'btn-secondary text-white shadow-sm ring-active' : 'btn-outline-secondary bg-white text-dark'"
                     @click="activeTool = 'ramp_down'"
                   >
-                    🚗⤵️ Ramp Down
+                    ↓ Ramp Down
                   </button>
 
                   <button 
@@ -969,7 +949,7 @@
                     :class="activeTool === 'elevator' ? 'btn-primary text-white shadow-sm ring-active' : 'btn-outline-primary bg-white text-dark'"
                     @click="activeTool = 'elevator'"
                   >
-                    🛗 Elevator
+                    Elevator
                   </button>
 
                   <button 
@@ -978,7 +958,7 @@
                     :class="activeTool === 'stairs' ? 'btn-warning text-dark shadow-sm ring-active' : 'btn-outline-warning bg-white text-dark'"
                     @click="activeTool = 'stairs'"
                   >
-                    🪜 Stairs / Exit
+                    Stairs / Exit
                   </button>
 
                   <button 
@@ -987,7 +967,7 @@
                     :class="activeTool === 'road' ? 'btn-dark text-white shadow-sm ring-active' : 'btn-outline-dark bg-white'"
                     @click="activeTool = 'road'"
                   >
-                    🛣️ Road
+                    Road
                   </button>
 
                   <button 
@@ -996,7 +976,7 @@
                     :class="activeTool === 'empty' ? 'btn-secondary text-white shadow-sm ring-active' : 'btn-outline-secondary bg-white'"
                     @click="activeTool = 'empty'"
                   >
-                    ⬜ Empty Space
+                    Empty
                   </button>
                 </div>
 
@@ -1037,13 +1017,13 @@
                         :title="`Row ${rIdx + 1}, Col ${cIdx + 1}: ${cell.type}`"
                       >
                         <div class="cell-content">
-                          <span v-if="cell.type === 'parking'" class="cell-icon">🅿️</span>
-                          <span v-else-if="cell.type === 'handicap'" class="cell-icon">♿</span>
-                          <span v-else-if="cell.type === 'road'" class="cell-icon">🛣️</span>
-                          <span v-else-if="cell.type === 'stairs'" class="cell-icon">🪜</span>
-                          <span v-else-if="cell.type === 'ramp_up'" class="cell-icon">🚗⤴️</span>
-                          <span v-else-if="cell.type === 'ramp_down'" class="cell-icon">🚗⤵️</span>
-                          <span v-else-if="cell.type === 'elevator'" class="cell-icon">🛗</span>
+                          <span v-if="cell.type === 'parking'" class="cell-icon fw-bold">P</span>
+                          <span v-else-if="cell.type === 'handicap'" class="cell-icon fw-bold">H</span>
+                          <span v-else-if="cell.type === 'road'" class="cell-icon"><i class="bi bi-arrows-expand"></i></span>
+                          <span v-else-if="cell.type === 'stairs'" class="cell-icon fw-bold">S</span>
+                          <span v-else-if="cell.type === 'ramp_up'" class="cell-icon fw-bold">↑</span>
+                          <span v-else-if="cell.type === 'ramp_down'" class="cell-icon fw-bold">↓</span>
+                          <span v-else-if="cell.type === 'elevator'" class="cell-icon fw-bold">E</span>
                           <span v-else class="cell-icon text-muted">·</span>
                           
                           <span class="cell-label">{{ getCellLabel(cell, rIdx, cIdx) }}</span>
@@ -1075,7 +1055,7 @@
                   :disabled="savingSlots"
                 >
                   <span v-if="savingSlots" class="spinner-border spinner-border-sm"></span>
-                  <span>{{ savingSlots ? 'Saving Changes...' : '💾 Save & Update All Floors' }}</span>
+                  <span>{{ savingSlots ? 'Saving...' : 'Save All Floors' }}</span>
                 </button>
               </div>
             </div>
@@ -1260,7 +1240,7 @@
                 </div>
 
                 <div class="alert alert-secondary small mb-0">
-                  💡 After creating, you can click <strong>"Edit Slots"</strong> anytime to customize each square as Parking, Handicap, Road, or Stairs!
+                  After creating, click <strong>Edit Slots</strong> to customize each cell as Regular, Accessible, Road, or Stairs.
                 </div>
 
               </div>
@@ -1633,7 +1613,6 @@ export default {
         daily_rate: lot.daily_rate !== undefined ? lot.daily_rate : 0.0,
         overnight_rate: lot.overnight_rate !== undefined ? lot.overnight_rate : 0.0,
         peak_multiplier: lot.peak_multiplier !== undefined ? lot.peak_multiplier : 1.0,
-        grace_period_minutes: lot.grace_period_minutes !== undefined ? lot.grace_period_minutes : 15,
         overstay_penalty_rate: lot.overstay_penalty_rate !== undefined ? lot.overstay_penalty_rate : 50.0,
         floors: []
       }
@@ -1785,7 +1764,6 @@ export default {
           daily_rate: this.editSlotForm.daily_rate,
           overnight_rate: this.editSlotForm.overnight_rate,
           peak_multiplier: this.editSlotForm.peak_multiplier,
-          grace_period_minutes: this.editSlotForm.grace_period_minutes,
           overstay_penalty_rate: this.editSlotForm.overstay_penalty_rate,
           floors: this.editSlotForm.floors.map(f => ({
             id: f.id,

@@ -42,12 +42,12 @@
             <!-- Quick Active Spots Pill (if any) -->
             <button 
               v-if="activeReservations.length > 0" 
-              class="btn btn-warning-subtle text-warning-emphasis border border-warning-subtle btn-sm rounded-pill px-3 py-1 fw-semibold d-flex align-items-center gap-1.5 shadow-xs"
+              class="btn btn-light text-dark border btn-sm rounded-2 px-2.5 py-1 fw-medium d-flex align-items-center gap-1.5"
               @click="activeTab = 'dashboard'"
               title="View your active parking sessions"
             >
-              <span class="pulse-dot-warning"></span>
-              <span>{{ activeReservations.length }} Spot{{ activeReservations.length > 1 ? 's' : '' }} Active</span>
+              <span class="status-dot bg-success"></span>
+              <span>{{ activeReservations.length }} active</span>
             </button>
 
             <!-- User Profile Chip -->
@@ -132,16 +132,6 @@
               </button>
             </li>
           </ul>
-          <div class="py-1">
-            <button
-              class="btn btn-outline-dark btn-sm rounded-pill fw-semibold px-3 shadow-xs d-flex align-items-center gap-1.5"
-              @click="openGateSimulator()"
-              title="Test QR scanning at boom barrier"
-            >
-              <i class="bi bi-shield-check text-success"></i>
-              <span>Gate Barrier Simulator</span>
-            </button>
-          </div>
         </div>
       </div>
 
@@ -165,83 +155,61 @@
           <!-- Active Sessions Banner (Only Shown When Parked) -->
           <section v-if="activeReservations.length > 0" class="mb-4">
             <div class="d-flex justify-content-between align-items-center mb-2.5">
-              <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                <span class="pulse-dot-green"></span>
-                <span>Active Parking Sessions</span>
-                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
-                  {{ activeReservations.length }} Active
-                </span>
+              <h6 class="fw-semibold text-dark mb-0 d-flex align-items-center gap-2">
+                <span class="status-dot bg-success"></span>
+                <span>Active sessions ({{ activeReservations.length }})</span>
               </h6>
-              <span class="text-muted small">Live timer running</span>
             </div>
 
             <div class="row g-3">
               <div v-for="res in activeReservations" :key="'active-' + res.id" class="col-md-6 col-xl-4">
-                <div class="card h-100 border-0 shadow-sm rounded-4 bg-white active-session-card">
-                  <div class="card-body p-3.5 d-flex flex-column justify-content-between">
+                <div class="card h-100 border rounded-3 bg-white active-session-card">
+                  <div class="card-body p-3 d-flex flex-column justify-content-between">
                     <div>
                       
                       <!-- Header Row -->
                       <div class="d-flex justify-content-between align-items-start mb-2">
-                        <div>
-                          <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5 small fw-semibold">
-                            🟢 In Session
-                          </span>
-                          <span class="badge bg-light text-secondary border rounded-pill ms-1 px-2 py-0.5 small">
-                            {{ res.booking_type === 'scheduled' ? 'Advance' : 'Park Now' }}
-                          </span>
+                        <div class="d-flex align-items-center gap-1.5">
+                          <span class="badge bg-success-subtle text-success fw-medium">In Session</span>
+                          <span class="text-muted x-small">{{ res.booking_type === 'scheduled' ? 'Advance' : 'Immediate' }}</span>
                         </div>
-                        <span v-if="res.spot_type === 'handicap'" class="badge bg-info-subtle text-info border border-info-subtle rounded-pill">
-                          ♿ Handicap
-                        </span>
-                        <span v-else class="badge bg-light text-secondary border rounded-pill">
-                          🚗 Regular
+                        <span class="text-muted x-small">
+                          {{ res.spot_type === 'handicap' ? 'Accessible' : 'Regular' }}
                         </span>
                       </div>
 
                       <!-- Facility & Location Hierarchy -->
-                      <h5 class="fw-bold text-dark mb-1">{{ res.lot_name }}</h5>
-                      <div class="text-muted small mb-3 d-flex align-items-center gap-1.5 flex-wrap">
-                        <span class="badge bg-slate-100 text-dark border">Deck: {{ res.floor_name || 'Ground' }}</span>
-                        <span class="text-secondary">•</span>
-                        <span class="badge bg-dark text-white font-monospace">Bay #{{ res.spot_number }}</span>
-                        <span class="text-secondary">•</span>
-                        <span class="font-monospace fw-semibold text-dark">{{ res.vehicle_number }}</span>
+                      <h5 class="fw-semibold text-dark mb-1 fs-6">{{ res.lot_name }}</h5>
+                      <div class="text-muted small mb-3">
+                        {{ res.floor_name || 'Ground' }} · Bay <strong class="text-dark font-monospace">{{ res.spot_number }}</strong> · <span class="font-monospace text-dark">{{ res.vehicle_number }}</span>
                       </div>
 
-                      <!-- Scheduled Window (if scheduled) -->
-                      <div v-if="res.booking_type === 'scheduled' && res.scheduled_start_time" class="bg-primary-subtle text-primary p-2 rounded-3 small mb-2">
-                        <i class="bi bi-calendar-event me-1"></i>
-                        <span>{{ formatTime(res.scheduled_start_time) }} ➔ {{ formatTime(res.scheduled_end_time) }}</span>
-                      </div>
-
-                      <!-- Scheduled / Booked End Window & Overstay Alert -->
-                      <div v-if="res.scheduled_end_time" class="p-2 rounded-3 small mb-2 border" :class="isOverstaying(res) ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-primary-subtle text-primary border-primary-subtle'">
+                      <!-- Booked End Window & Overstay Alert -->
+                      <div v-if="res.scheduled_end_time" class="px-2.5 py-2 rounded-2 small mb-2.5 border" :class="isOverstaying(res) ? 'bg-danger-subtle text-danger border-danger-subtle' : 'bg-light text-secondary'">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
                           <span>
-                            <i class="bi" :class="isOverstaying(res) ? 'bi-exclamation-triangle-fill text-danger' : 'bi-calendar-check'"></i>
-                            <strong class="ms-1">{{ isOverstaying(res) ? 'Overstaying!' : 'Booked Until:' }}</strong>
+                            <strong>{{ isOverstaying(res) ? 'Overstaying' : 'Until' }}:</strong>
                             {{ formatTime(res.scheduled_end_time) }}
                           </span>
                           <span v-if="isOverstaying(res)" class="badge bg-danger text-white">
-                            +₹{{ res.overstay_penalty_rate || 50 }}/hr Surcharge
+                            +₹{{ res.overstay_penalty_rate || 50 }}/hr
                           </span>
                         </div>
                       </div>
 
                       <!-- Live Metrics Strip -->
-                      <div class="bg-light p-2.5 rounded-3 border mb-3">
+                      <div class="bg-light p-2.5 rounded-2 border mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-1 small">
-                          <span class="text-muted">Parked Since:</span>
-                          <span class="text-dark fw-medium">{{ formatTime(res.parking_timestamp) }}</span>
+                          <span class="text-muted">Parked since</span>
+                          <span class="text-dark">{{ formatTime(res.parking_timestamp) }}</span>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                          <span class="text-muted small">Elapsed Time:</span>
-                          <strong class="font-monospace text-primary">⏱️ {{ getElapsed(res.parking_timestamp) }}</strong>
+                        <div class="d-flex justify-content-between align-items-center mb-1 small">
+                          <span class="text-muted">Elapsed</span>
+                          <span class="font-monospace text-dark fw-medium">{{ getElapsed(res.parking_timestamp) }}</span>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center border-top pt-1 text-success">
-                          <span class="small fw-semibold">Current Tariff:</span>
-                          <strong class="fs-6 font-monospace">₹{{ getRunningCost(res) }}</strong>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-1.5 mt-1">
+                          <span class="small text-muted">Current total</span>
+                          <strong class="font-monospace text-dark">₹{{ getRunningCost(res) }}</strong>
                         </div>
                       </div>
 
@@ -250,29 +218,20 @@
                     <!-- Pass Actions & Vacate / Release Action -->
                     <div class="d-flex gap-2 mb-2">
                       <button 
-                        class="btn btn-dark btn-sm flex-grow-1 py-1.5 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-1.5"
+                        class="btn btn-dark btn-sm flex-grow-1 py-1.5 fw-medium rounded-2 d-flex align-items-center justify-content-center gap-1.5"
                         @click="openQrModal(res, 'reservation')"
                       >
                         <i class="bi bi-qr-code"></i>
                         <span>Digital Pass</span>
                       </button>
-                      <button 
-                        class="btn btn-outline-primary btn-sm py-1.5 px-3 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-1"
-                        @click="openGateSimulator(res, 'exit')"
-                        title="Simulate Boom Barrier Exit Scan"
-                      >
-                        <i class="bi bi-shield-check"></i>
-                        <span>Gate Scan</span>
-                      </button>
                     </div>
 
                     <button 
-                      class="btn btn-outline-danger btn-sm w-100 py-1.5 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-1.5"
+                      class="btn btn-outline-danger btn-sm w-100 py-1.5 fw-medium rounded-2"
                       @click="handleVacateSpot(res.id)" 
                       :disabled="vacating"
                     >
-                      <i class="bi bi-box-arrow-left"></i>
-                      <span>{{ vacating ? 'Releasing Spot...' : 'Manual Vacate' }}</span>
+                      {{ vacating ? 'Releasing...' : 'Vacate Spot' }}
                     </button>
                   </div>
                 </div>
@@ -280,101 +239,97 @@
             </div>
           </section>
 
-          <!-- Search & Filter Controls (Streamlined, No Clutter) -->
+          <!-- Search & Filter Controls -->
           <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <div>
-              <h4 class="fw-bold text-dark mb-0.5">Explore Parking Spaces</h4>
-              <p class="text-muted small mb-0">Search facilities by name, street address, or postal PIN code.</p>
-            </div>
-            <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 d-flex align-items-center gap-1.5" @click="fetchLots('')">
+            <h5 class="fw-semibold text-dark mb-0">Parking Lots</h5>
+            <button class="btn btn-outline-secondary btn-sm rounded-2 px-3 d-flex align-items-center gap-1.5" @click="fetchLots('')">
               <i class="bi bi-arrow-clockwise"></i>
               <span>Refresh</span>
             </button>
           </div>
 
-          <!-- Clean Search & Filter Bar -->
-          <div class="card border-0 shadow-xs rounded-4 bg-white mb-4 p-3">
+          <!-- Search & Filter Bar -->
+          <div class="card border rounded-3 bg-white mb-4 p-3">
             <div class="card-body p-0">
               <div class="row g-2 align-items-center">
                 
                 <!-- Search Input -->
-                <div class="col-md-8 col-lg-9">
-                  <div class="input-group">
-                    <span class="input-group-text bg-light border-0 text-muted ps-3 pe-2 rounded-start-pill">
-                      <i class="bi bi-search text-success"></i>
+                <div class="col-md-9 col-lg-10">
+                  <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0 text-muted">
+                      <i class="bi bi-search"></i>
                     </span>
                     <input
                       v-model="lotSearchQuery"
                       type="text"
-                      class="form-control bg-light border-0 shadow-none ps-1 fs-6 rounded-end-pill"
-                      placeholder="Search parking facilities by name, address, or PIN code..."
+                      class="form-control border-start-0 shadow-none"
+                      placeholder="Search by name, address, or PIN code"
                       @keydown.esc="lotSearchQuery = ''"
                     />
                     <button
                       v-if="lotSearchQuery"
-                      class="btn btn-link text-muted border-0 pe-3 text-decoration-none"
+                      class="btn btn-outline-secondary border-start-0"
                       type="button"
                       @click="lotSearchQuery = ''"
                       title="Clear search"
                     >
-                      <i class="bi bi-x-circle-fill text-secondary"></i>
+                      <i class="bi bi-x"></i>
                     </button>
                   </div>
                 </div>
 
-                <!-- Results Counter Pill -->
-                <div class="col-md-4 col-lg-3 text-md-end">
-                  <span class="badge bg-light text-secondary border py-2 px-3 rounded-pill fw-normal w-100 text-center">
-                    Showing <strong>{{ filteredLots.length }}</strong> of {{ lots.length }} Facilities
+                <!-- Results Counter -->
+                <div class="col-md-3 col-lg-2 text-md-end">
+                  <span class="text-muted small">
+                    {{ filteredLots.length }} of {{ lots.length }} lots
                   </span>
                 </div>
 
               </div>
 
               <!-- Quick Filter Pills -->
-              <div class="d-flex align-items-center gap-1.5 mt-3 pt-2.5 border-top flex-wrap">
-                <span class="x-small text-muted fw-semibold me-1"><i class="bi bi-funnel-fill me-1"></i>Filter:</span>
+              <div class="d-flex align-items-center gap-1.5 mt-2.5 pt-2.5 border-top flex-wrap">
                 <button 
-                  class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-                  :class="activeQuickFilter === 'all' ? 'btn-dark text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+                  class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+                  :class="activeQuickFilter === 'all' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                   @click="activeQuickFilter = 'all'"
                 >
-                  All Facilities
+                  All
                 </button>
                 <button 
-                  class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-                  :class="activeQuickFilter === 'available' ? 'btn-success text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+                  class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+                  :class="activeQuickFilter === 'available' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                   @click="activeQuickFilter = 'available'"
                 >
-                  🟢 Available Now
+                  Available now
                 </button>
                 <button 
-                  class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-                  :class="activeQuickFilter === 'budget' ? 'btn-primary text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+                  class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+                  :class="activeQuickFilter === 'budget' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                   @click="activeQuickFilter = 'budget'"
                 >
-                  💰 Under ₹50/hr
+                  Under ₹50/hr
                 </button>
                 <button 
-                  class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-                  :class="activeQuickFilter === 'handicap' ? 'btn-info text-dark shadow-xs' : 'btn-outline-secondary bg-white'"
+                  class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+                  :class="activeQuickFilter === 'handicap' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                   @click="activeQuickFilter = 'handicap'"
                 >
-                  ♿ Accessible
+                  Accessible
                 </button>
                 <button 
-                  class="btn btn-xs rounded-pill px-2.5 py-1 fw-medium transition-all"
-                  :class="activeQuickFilter === 'multi_deck' ? 'btn-secondary text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+                  class="btn btn-xs rounded-2 px-2.5 py-1 fw-medium"
+                  :class="activeQuickFilter === 'multi_deck' ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                   @click="activeQuickFilter = 'multi_deck'"
                 >
-                  🏢 Multi-Deck
+                  Multi-floor
                 </button>
                 <button
                   v-if="lotSearchQuery || activeQuickFilter !== 'all'"
-                  class="btn btn-xs btn-link text-danger text-decoration-none ms-auto fw-semibold"
+                  class="btn btn-xs btn-link text-secondary text-decoration-none ms-auto"
                   @click="lotSearchQuery = ''; activeQuickFilter = 'all'"
                 >
-                  Reset Filters
+                  Reset
                 </button>
               </div>
 
@@ -382,70 +337,57 @@
           </div>
 
           <!-- Empty State: No Facilities Found -->
-          <div v-if="filteredLots.length === 0" class="card text-center py-5 shadow-xs border-0 rounded-4 bg-white my-4">
+          <div v-if="filteredLots.length === 0" class="card text-center py-5 border rounded-3 bg-white my-4">
             <div class="card-body py-4">
-              <div class="fs-1 text-muted mb-2">🔍</div>
-              <h5 class="fw-bold text-dark">No parking facilities match your search</h5>
-              <p class="text-muted small mb-3" style="max-width: 480px; margin: 0 auto;">
-                We couldn't find any locations matching "<strong class="text-dark">{{ lotSearchQuery || activeQuickFilter }}</strong>". Try adjusting your search query or reset the filters.
+              <h6 class="fw-semibold text-dark">No parking lots found</h6>
+              <p class="text-muted small mb-3">
+                Nothing matched "{{ lotSearchQuery || activeQuickFilter }}".
               </p>
-              <button class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold" @click="lotSearchQuery = ''; activeQuickFilter = 'all'">
-                Reset Search & Filters
+              <button class="btn btn-outline-secondary btn-sm rounded-2 px-3" @click="lotSearchQuery = ''; activeQuickFilter = 'all'">
+                Reset filters
               </button>
             </div>
           </div>
 
-          <!-- Parking Lots Grid (Clean, Uncluttered Cards) -->
-          <div v-else class="row g-3 g-md-4">
+          <!-- Parking Lots Grid -->
+          <div v-else class="row g-3">
             <div v-for="lot in filteredLots" :key="lot.id" class="col-md-6 col-xl-4">
-              <div class="card h-100 border-0 shadow-sm rounded-4 bg-white lot-card transition-card">
-                <div class="card-body p-4 d-flex flex-column justify-content-between">
+              <div class="card h-100 border rounded-3 bg-white lot-card transition-card">
+                <div class="card-body p-3.5 d-flex flex-column justify-content-between">
                   
                   <div>
                     <!-- Top Title & Tariff Header -->
-                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                      <div>
-                        <h5 class="fw-bold text-dark mb-1">{{ lot.prime_location_name }}</h5>
-                        <p class="text-muted small mb-0 d-flex align-items-center gap-1">
-                          <i class="bi bi-geo-alt-fill text-danger small"></i>
-                          <span>{{ lot.address }} • PIN {{ lot.pin_code }}</span>
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                      <div class="min-w-0">
+                        <h6 class="fw-semibold text-dark mb-0.5">{{ lot.prime_location_name }}</h6>
+                        <p class="text-muted small mb-0">
+                          {{ lot.address }} · {{ lot.pin_code }}
                         </p>
                       </div>
-                      <span class="badge bg-success-subtle text-success border border-success-subtle fs-6 fw-bold px-2.5 py-1 rounded-pill whitespace-nowrap">
-                        ₹{{ lot.price }}/hr
-                      </span>
+                      <div class="text-end whitespace-nowrap">
+                        <span class="fw-bold text-dark fs-6">₹{{ lot.price }}</span>
+                        <span class="text-muted x-small">/hr</span>
+                      </div>
                     </div>
 
-                    <!-- Clean Highlights (Only Relevant Ones, No Noise) -->
-                    <div class="d-flex flex-wrap gap-1.5 my-3">
-                      <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small">
-                        🏢 {{ lot.floor_count || (lot.floors ? lot.floors.length : 1) }} Floor{{ (lot.floor_count || 1) > 1 ? 's' : '' }}
-                      </span>
-                      <span class="badge bg-light text-secondary border rounded-pill px-2.5 py-1 small">
-                        ⏱️ {{ lot.grace_period_minutes !== undefined ? lot.grace_period_minutes : 15 }}m Grace
-                      </span>
-                      <span v-if="lot.daily_rate && lot.daily_rate > 0" class="badge bg-light text-success border rounded-pill px-2.5 py-1 small">
-                        🛡️ ₹{{ lot.daily_rate }}/day Cap
-                      </span>
-                      <span v-if="lot.overnight_rate && lot.overnight_rate > 0" class="badge bg-light text-primary border rounded-pill px-2.5 py-1 small">
-                        🌙 ₹{{ lot.overnight_rate }} Night
-                      </span>
-                      <span v-if="lot.peak_multiplier && lot.peak_multiplier > 1.0" class="badge bg-light text-warning-emphasis border rounded-pill px-2.5 py-1 small">
-                        ⚡ {{ lot.peak_multiplier }}x Peak
-                      </span>
+                    <!-- Minimal Metadata Line (Only notable differences) -->
+                    <div class="text-muted x-small my-2.5 d-flex flex-wrap gap-x-2">
+                      <span>{{ lot.floor_count || (lot.floors ? lot.floors.length : 1) }} floor{{ (lot.floor_count || 1) > 1 ? 's' : '' }}</span>
+                      <span v-if="lot.daily_rate && lot.daily_rate > 0">· ₹{{ lot.daily_rate }}/day cap</span>
+                      <span v-if="lot.overnight_rate && lot.overnight_rate > 0">· ₹{{ lot.overnight_rate }} night</span>
+                      <span v-if="lot.peak_multiplier && lot.peak_multiplier > 1.0">· {{ lot.peak_multiplier }}x peak</span>
                     </div>
 
-                    <!-- Occupancy & Availability Meter -->
-                    <div class="bg-light p-3 rounded-3 border mb-3">
+                    <!-- Availability Meter -->
+                    <div class="mb-3 pt-2 border-top">
                       <div class="d-flex justify-content-between align-items-center mb-1.5 small">
-                        <span class="text-secondary fw-medium">Available Capacity:</span>
-                        <strong :class="lot.available_spots > 0 ? 'text-success' : 'text-danger'">
-                          {{ lot.available_spots }} / {{ lot.number_of_spots }} Free
-                        </strong>
+                        <span class="text-muted">Availability</span>
+                        <span class="fw-medium" :class="lot.available_spots > 0 ? 'text-success' : 'text-danger'">
+                          {{ lot.available_spots }} / {{ lot.number_of_spots }} free
+                        </span>
                       </div>
                       
-                      <!-- Visual Capacity Bar -->
-                      <div class="progress mb-2" style="height: 6px;">
+                      <div class="progress mb-1.5" style="height: 5px;">
                         <div 
                           class="progress-bar"
                           :class="lot.available_spots > 0 ? 'bg-success' : 'bg-danger'" 
@@ -454,22 +396,20 @@
                         ></div>
                       </div>
 
-                      <div class="d-flex justify-content-between align-items-center text-muted x-small pt-1">
-                        <span>🚗 <strong>{{ lot.regular_available_spots !== undefined ? lot.regular_available_spots : (lot.available_spots || 0) }}</strong> Regular</span>
-                        <span>♿ <strong>{{ lot.handicap_available_spots || 0 }}</strong> Handicap</span>
+                      <div class="text-muted x-small">
+                        {{ lot.regular_available_spots !== undefined ? lot.regular_available_spots : (lot.available_spots || 0) }} regular · {{ lot.handicap_available_spots || 0 }} accessible
                       </div>
                     </div>
                   </div>
 
                   <!-- Booking Button -->
                   <button
-                    class="btn w-100 py-2.5 fw-semibold rounded-3 shadow-xs d-flex align-items-center justify-content-center gap-2"
-                    :class="lot.available_spots > 0 ? 'btn-success' : 'btn-secondary disabled'"
+                    class="btn w-100 py-2 fw-medium rounded-2 btn-sm"
+                    :class="lot.available_spots > 0 ? 'btn-success' : 'btn-outline-secondary disabled'"
                     :disabled="lot.available_spots === 0"
                     @click="openBookingModal(lot)"
                   >
-                    <i class="bi" :class="lot.available_spots > 0 ? 'bi-check-circle-fill' : 'bi-slash-circle'"></i>
-                    <span>{{ lot.available_spots > 0 ? 'Reserve Parking Spot' : 'Fully Booked (0 Free)' }}</span>
+                    {{ lot.available_spots > 0 ? 'Reserve Parking Spot' : 'Full' }}
                   </button>
 
                 </div>
@@ -502,14 +442,13 @@
             </div>
 
             <!-- Empty State -->
-            <div v-if="vehicles.length === 0" class="text-center py-5 bg-light rounded-4 border my-2">
-              <div class="fs-1 mb-2">🚗</div>
-              <h5 class="fw-bold text-dark">No vehicles saved in your garage</h5>
-              <p class="text-muted small mb-3" style="max-width: 440px; margin: 0 auto;">
-                Save your primary Car, SUV, EV, or Motorcycle to avoid typing registration numbers every time you park.
+            <div v-if="vehicles.length === 0" class="text-center py-5 bg-light rounded-3 border my-2">
+              <h6 class="fw-semibold text-dark">No vehicles saved</h6>
+              <p class="text-muted small mb-3" style="max-width: 400px; margin: 0 auto;">
+                Save your car, SUV, EV, or bike to avoid typing the plate number each time.
               </p>
-              <button class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold" @click="openAddVehicleModal">
-                ➕ Add First Vehicle
+              <button class="btn btn-dark btn-sm rounded-2 px-3 fw-medium" @click="openAddVehicleModal">
+                Add Vehicle
               </button>
             </div>
 
@@ -523,11 +462,11 @@
                   <div class="card-body p-3.5 d-flex flex-column justify-content-between">
                     <div>
                       <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge rounded-pill px-2.5 py-1" :class="getVehicleBadgeClass(v.vehicle_type)">
-                          {{ getVehicleTypeIcon(v.vehicle_type) }} {{ v.vehicle_type }}
+                        <span class="badge rounded-2 px-2 py-1" :class="getVehicleBadgeClass(v.vehicle_type)">
+                          {{ v.vehicle_type }}
                         </span>
-                        <span v-if="v.is_default" class="badge bg-primary text-white rounded-pill px-2.5 py-1 small">
-                          ⭐ Default
+                        <span v-if="v.is_default" class="badge bg-dark text-white rounded-2 px-2 py-1 small">
+                          Default
                         </span>
                       </div>
 
@@ -541,20 +480,20 @@
                         v-if="!v.is_default"
                         class="btn btn-link btn-sm text-secondary p-0 text-decoration-none small"
                         @click="setVehicleDefault(v)"
-                        title="Set as Default Vehicle"
+                        title="Set as default vehicle"
                       >
-                        ⭐ Set Default
+                        Set default
                       </button>
-                      <span v-else class="text-primary small fw-semibold">
-                        <i class="bi bi-check-circle-fill me-1"></i>Default
+                      <span v-else class="text-dark small fw-medium">
+                        Default
                       </span>
 
                       <div class="d-flex gap-1.5 ms-auto">
-                        <button class="btn btn-outline-secondary btn-xs rounded-pill px-2.5" @click="openEditVehicleModal(v)">
-                          ✏️ Edit
+                        <button class="btn btn-outline-secondary btn-xs rounded-2 px-2.5" @click="openEditVehicleModal(v)">
+                          Edit
                         </button>
-                        <button class="btn btn-outline-danger btn-xs rounded-pill px-2.5" @click="deleteVehicle(v.id)">
-                          🗑️
+                        <button class="btn btn-outline-danger btn-xs rounded-2 px-2" @click="deleteVehicle(v.id)" title="Delete vehicle">
+                          <i class="bi bi-trash"></i>
                         </button>
                       </div>
                     </div>
@@ -654,35 +593,29 @@
                       </div>
                     </td>
                     <td>
-                      <div class="d-flex align-items-center gap-1">
-                        <span>{{ getVehicleTypeIcon(res.vehicle_type) }}</span>
-                        <strong class="font-monospace text-dark">{{ res.vehicle_number }}</strong>
-                      </div>
+                      <strong class="font-monospace text-dark">{{ res.vehicle_number }}</strong>
                     </td>
                     <td>
-                      <span v-if="res.spot_type === 'handicap'" class="badge bg-info-subtle text-info">♿ Handicap</span>
-                      <span v-else class="badge bg-light text-secondary border">🚗 Regular</span>
+                      <span class="badge bg-light text-secondary border fw-normal">{{ res.spot_type === 'handicap' ? 'Accessible' : 'Regular' }}</span>
                     </td>
                     <td>
-                      <span class="badge" :class="res.booking_type === 'scheduled' ? 'bg-primary-subtle text-primary' : 'bg-light text-secondary border'">
-                        {{ res.booking_type === 'scheduled' ? '📅 Advance' : '⚡ Park Now' }}
-                      </span>
+                      <span class="text-muted">{{ res.booking_type === 'scheduled' ? 'Advance' : 'Immediate' }}</span>
                     </td>
                     <td class="text-secondary">{{ formatTime(res.parking_timestamp) }}</td>
-                    <td class="text-secondary">{{ res.leaving_timestamp ? formatTime(res.leaving_timestamp) : 'In Session' }}</td>
+                    <td class="text-secondary">{{ res.leaving_timestamp ? formatTime(res.leaving_timestamp) : 'In session' }}</td>
                     <td class="fw-medium font-monospace">
-                      <span v-if="res.status === 'active'" class="text-primary">{{ getElapsed(res.parking_timestamp) }}</span>
+                      <span v-if="res.status === 'active'" class="text-dark">{{ getElapsed(res.parking_timestamp) }}</span>
                       <span v-else class="text-muted">{{ res.duration_formatted || `${res.duration_hours || 1}h` }}</span>
                     </td>
                     <td>
-                      <strong class="text-success">₹{{ res.parking_cost ? res.parking_cost.toFixed(2) : '0.00' }}</strong>
-                      <div v-if="res.grace_period_applied" class="badge bg-success-subtle text-success x-small d-block mt-0.5">
-                        Grace (₹0)
+                      <strong class="text-dark">₹{{ res.parking_cost ? res.parking_cost.toFixed(2) : '0.00' }}</strong>
+                      <div v-if="res.grace_period_applied" class="text-success x-small">
+                        Grace applied
                       </div>
                     </td>
                     <td>
-                      <span class="badge" :class="res.status === 'active' ? 'bg-warning text-dark' : (res.status === 'scheduled' ? 'bg-info text-dark' : 'bg-success')">
-                        {{ res.status === 'active' ? '🟡 Active' : (res.status === 'scheduled' ? '📅 Scheduled' : '🟢 Completed') }}
+                      <span class="badge fw-medium" :class="res.status === 'active' ? 'bg-warning-subtle text-warning-emphasis' : (res.status === 'scheduled' ? 'bg-info-subtle text-info-emphasis' : 'bg-success-subtle text-success')">
+                        {{ res.status === 'active' ? 'Active' : (res.status === 'scheduled' ? 'Scheduled' : 'Completed') }}
                       </span>
                     </td>
                     <td>
@@ -738,14 +671,13 @@
             </div>
 
             <!-- Empty State -->
-            <div v-if="subscriptions.length === 0" class="text-center py-5 bg-light rounded-4 border my-2">
-              <div class="fs-1 mb-2">🎟️</div>
-              <h5 class="fw-bold text-dark">No active commuter passes</h5>
-              <p class="text-muted small mb-3" style="max-width: 440px; margin: 0 auto;">
-                Get a Monthly, Quarterly, or Annual pass for your daily workplace commute to skip repeated booking steps.
+            <div v-if="subscriptions.length === 0" class="text-center py-5 bg-light rounded-3 border my-2">
+              <h6 class="fw-semibold text-dark">No active commuter passes</h6>
+              <p class="text-muted small mb-3" style="max-width: 400px; margin: 0 auto;">
+                Get a monthly, quarterly, or annual pass for regular daily parking.
               </p>
-              <button class="btn btn-primary btn-sm rounded-pill px-4 fw-semibold" @click="openBuyPassModal">
-                ➕ Buy Your First Pass
+              <button class="btn btn-dark btn-sm rounded-2 px-3 fw-medium" @click="openBuyPassModal">
+                Buy Pass
               </button>
             </div>
 
@@ -759,19 +691,19 @@
                   <div class="card-body p-3.5 d-flex flex-column justify-content-between">
                     <div>
                       <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="badge rounded-pill px-2 py-0.5" :class="sub.pass_type === 'dedicated' ? 'bg-primary' : 'bg-secondary'">
-                          {{ sub.pass_type === 'dedicated' ? '⭐ Dedicated Bay' : '🔄 Floating Access' }}
+                        <span class="badge rounded-2 px-2 py-0.5" :class="sub.pass_type === 'dedicated' ? 'bg-dark' : 'bg-secondary'">
+                          {{ sub.pass_type === 'dedicated' ? 'Dedicated Bay' : 'Floating Access' }}
                         </span>
                         <span 
-                          class="badge rounded-pill px-2 py-0.5" 
-                          :class="sub.status === 'active' ? 'bg-success' : 'bg-secondary'"
+                          class="badge rounded-2 px-2 py-0.5" 
+                          :class="sub.status === 'active' ? 'bg-success-subtle text-success' : 'bg-light text-secondary border'"
                         >
-                          {{ sub.status === 'active' ? '🟢 Active' : sub.status }}
+                          {{ sub.status === 'active' ? 'Active' : sub.status }}
                         </span>
                       </div>
 
-                      <div class="bg-dark text-white p-2 rounded-3 text-center font-monospace fw-bold mb-2.5 small">
-                        🎟️ {{ sub.pass_code }}
+                      <div class="bg-dark text-white p-2 rounded-2 text-center font-monospace fw-semibold mb-2.5 small">
+                        {{ sub.pass_code }}
                       </div>
 
                       <h5 class="fw-bold text-dark mb-1">{{ sub.lot_name }}</h5>
@@ -803,13 +735,6 @@
                         <i class="bi bi-qr-code me-1"></i> QR Pass
                       </button>
                       <div class="d-flex align-items-center gap-1">
-                        <button 
-                          class="btn btn-outline-primary btn-xs rounded-pill px-2"
-                          @click="openGateSimulator(sub, 'auto')"
-                          title="Simulate Boom Barrier Clearance"
-                        >
-                          <i class="bi bi-shield-check"></i> Scan
-                        </button>
                         <button 
                           v-if="sub.status === 'active'"
                           class="btn btn-outline-danger btn-xs rounded-pill px-2"
@@ -843,13 +768,6 @@
                 <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="fetchMonthlyReport">
                   <i class="bi bi-arrow-clockwise me-1"></i> Refresh
                 </button>
-                <a
-                  :href="'http://localhost:5000/api/reports/monthly?format=html'"
-                  target="_blank"
-                  class="btn btn-success btn-sm rounded-pill px-3 fw-semibold shadow-xs"
-                >
-                  <i class="bi bi-box-arrow-up-right me-1"></i> Open HTML Statement
-                </a>
               </div>
             </div>
 
@@ -898,52 +816,43 @@
             
             <div class="modal-header border-0 pb-0 pt-4 px-4">
               <div>
-                <h5 class="modal-title fw-bold text-dark">Reserve Parking Spot</h5>
-                <p class="text-muted small mb-0">{{ selectedLot?.prime_location_name }} • ₹{{ selectedLot?.price }}/hr</p>
+                <h5 class="modal-title fw-semibold text-dark">Reserve Parking Spot</h5>
+                <p class="text-muted small mb-0">{{ selectedLot?.prime_location_name }} · ₹{{ selectedLot?.price }}/hr</p>
               </div>
               <button type="button" class="btn-close" @click="showBookingModal = false"></button>
             </div>
 
             <form @submit.prevent="submitBooking">
               <div class="modal-body p-4">
-                
-                <!-- Facility Pricing Rules Strip -->
-                <div class="bg-light p-2.5 rounded-3 border mb-3 small d-flex flex-wrap gap-2 text-secondary">
-                  <span>⏱️ {{ selectedLot?.grace_period_minutes || 15 }}m Free Grace</span>
-                  <span v-if="selectedLot?.daily_rate">🛡️ ₹{{ selectedLot.daily_rate }}/day Cap</span>
-                  <span v-if="selectedLot?.overnight_rate">🌙 ₹{{ selectedLot.overnight_rate }} Night</span>
-                  <span v-if="selectedLot?.peak_multiplier > 1">⚡ {{ selectedLot.peak_multiplier }}x Surge</span>
-                  <span class="text-danger fw-semibold">⚠️ ₹{{ selectedLot?.overstay_penalty_rate || 50 }}/hr Overstay Surcharge</span>
-                </div>
 
                 <!-- Reservation Mode (Park Now vs Schedule) -->
                 <div class="mb-3">
-                  <label class="form-label small fw-bold text-dark mb-1.5">Booking Mode</label>
+                  <label class="form-label small fw-semibold text-dark mb-1.5">Booking Mode</label>
                   <div class="btn-group w-100" role="group">
                     <button
                       type="button"
-                      class="btn btn-sm py-2 fw-semibold"
-                      :class="bookingForm.booking_type === 'immediate' ? 'btn-primary' : 'btn-outline-primary'"
+                      class="btn btn-sm py-2 fw-medium"
+                      :class="bookingForm.booking_type === 'immediate' ? 'btn-dark' : 'btn-outline-secondary'"
                       @click="bookingForm.booking_type = 'immediate'"
                     >
-                      ⚡ Park Now (Immediate)
+                      Park Now
                     </button>
                     <button
                       type="button"
-                      class="btn btn-sm py-2 fw-semibold"
-                      :class="bookingForm.booking_type === 'scheduled' ? 'btn-primary' : 'btn-outline-primary'"
+                      class="btn btn-sm py-2 fw-medium"
+                      :class="bookingForm.booking_type === 'scheduled' ? 'btn-dark' : 'btn-outline-secondary'"
                       @click="bookingForm.booking_type = 'scheduled'"
                     >
-                      📅 Schedule Advance
+                      Schedule Ahead
                     </button>
                   </div>
                 </div>
 
                 <!-- Planned Duration (Hours) for Park Now Mode -->
                 <div v-if="bookingForm.booking_type === 'immediate'" class="mb-3 p-3 bg-light rounded-3 border">
-                  <div class="d-flex justify-content-between align-items-center mb-1.5">
-                    <label class="form-label small fw-bold text-dark mb-0">Select Duration (Hours) *</label>
-                    <span class="text-success fw-bold small">Est. Tariff: ₹{{ getImmediateEstimatedCost() }}</span>
+                  <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small fw-semibold text-dark mb-0">Duration</label>
+                    <span class="text-dark fw-semibold small">Est. ₹{{ getImmediateEstimatedCost() }}</span>
                   </div>
 
                   <!-- Quick Hour Selection Pills -->
@@ -952,84 +861,73 @@
                       v-for="h in [1, 2, 3, 4, 6, 8, 12, 24]" 
                       :key="'hr-pill-' + h"
                       type="button" 
-                      class="btn btn-xs rounded-pill py-1 px-2.5 fw-semibold"
-                      :class="Number(bookingForm.duration_hours) === h ? 'btn-primary text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+                      class="btn btn-xs rounded-2 py-1 px-2.5 fw-medium"
+                      :class="Number(bookingForm.duration_hours) === h ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                       @click="bookingForm.duration_hours = h"
                     >
-                      {{ h }} {{ h === 1 ? 'hr' : 'hrs' }}
+                      {{ h }}h
                     </button>
                   </div>
 
                   <!-- Custom Duration Number Input -->
                   <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white text-muted">
-                      <i class="bi bi-clock"></i>
-                    </span>
                     <input 
                       v-model.number="bookingForm.duration_hours" 
                       type="number" 
                       min="1" 
                       max="72" 
                       class="form-control" 
-                      placeholder="Enter hours (e.g. 2)" 
+                      placeholder="Custom hours" 
                       required
                     />
                     <span class="input-group-text bg-white text-muted">hours</span>
                   </div>
 
-                  <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top x-small text-muted flex-wrap gap-1">
-                    <span>Valid until: <strong class="text-dark">{{ getImmediateValidUntil() }}</strong></span>
-                    <span class="text-danger fw-semibold">
-                      ⚠️ ₹{{ selectedLot?.overstay_penalty_rate || 50 }}/hr penalty if parked past this time
-                    </span>
+                  <div class="mt-2 pt-2 border-top x-small text-muted">
+                    Valid until <strong class="text-dark">{{ getImmediateValidUntil() }}</strong>
                   </div>
                 </div>
 
                 <!-- Advance Scheduling Window -->
-                <div v-if="bookingForm.booking_type === 'scheduled'" class="p-3 bg-primary-subtle rounded-3 mb-3 border border-primary-subtle">
+                <div v-if="bookingForm.booking_type === 'scheduled'" class="p-3 bg-light rounded-3 mb-3 border">
                   <div class="row g-2">
                     <div class="col-sm-6">
-                      <label class="form-label x-small fw-bold text-dark mb-1">Start Time *</label>
+                      <label class="form-label x-small fw-semibold text-dark mb-1">Start time</label>
                       <input v-model="bookingForm.scheduled_start_time" type="datetime-local" class="form-control form-control-sm" required />
                     </div>
                     <div class="col-sm-6">
-                      <label class="form-label x-small fw-bold text-dark mb-1">End Time *</label>
+                      <label class="form-label x-small fw-semibold text-dark mb-1">End time</label>
                       <input v-model="bookingForm.scheduled_end_time" type="datetime-local" class="form-control form-control-sm" required />
                     </div>
                   </div>
-                  <div class="mt-2 pt-2 border-top border-primary-subtle d-flex justify-content-between align-items-center small">
-                    <span class="text-secondary">Duration: <strong>{{ getScheduledDurationHours() }} hrs</strong></span>
-                    <span class="text-success fw-bold">Est. Cost: ₹{{ getEstimatedCost() }}</span>
-                  </div>
-                  <div class="mt-1.5 x-small text-danger fw-semibold">
-                    ⚠️ ₹{{ selectedLot?.overstay_penalty_rate || 50 }}/hr overstay surcharge applies after scheduled end time
+                  <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small">
+                    <span class="text-muted">{{ getScheduledDurationHours() }} hrs</span>
+                    <span class="text-dark fw-semibold">Est. ₹{{ getEstimatedCost() }}</span>
                   </div>
                 </div>
 
                 <!-- Spot Type Selection: Regular or Handicap -->
                 <div class="mb-3">
-                  <label class="form-label small fw-bold text-dark mb-1.5">Space Type</label>
+                  <label class="form-label small fw-semibold text-dark mb-1.5">Space Type</label>
                   <div class="row g-2">
                     <div class="col-6">
                       <div 
-                        class="border rounded-3 p-2.5 text-center cursor-pointer transition-card"
-                        :class="bookingForm.spot_type === 'regular' ? 'border-success bg-success-subtle shadow-xs' : 'bg-light'"
+                        class="border rounded-2 p-2.5 text-center cursor-pointer"
+                        :class="bookingForm.spot_type === 'regular' ? 'border-dark bg-light' : 'bg-white'"
                         @click="(selectedLot?.regular_available_spots || 0) > 0 && (bookingForm.spot_type = 'regular')"
                       >
-                        <div class="fs-4 mb-0.5">🚗</div>
-                        <div class="fw-bold small text-dark">Regular Bay</div>
-                        <span class="badge bg-success small">{{ selectedLot?.regular_available_spots || 0 }} Free</span>
+                        <div class="fw-semibold small text-dark">Regular</div>
+                        <div class="text-muted x-small">{{ selectedLot?.regular_available_spots || 0 }} free</div>
                       </div>
                     </div>
                     <div class="col-6">
                       <div 
-                        class="border rounded-3 p-2.5 text-center cursor-pointer transition-card"
-                        :class="bookingForm.spot_type === 'handicap' ? 'border-info bg-info-subtle shadow-xs' : 'bg-light'"
+                        class="border rounded-2 p-2.5 text-center cursor-pointer"
+                        :class="bookingForm.spot_type === 'handicap' ? 'border-dark bg-light' : 'bg-white'"
                         @click="(selectedLot?.handicap_available_spots || 0) > 0 && (bookingForm.spot_type = 'handicap')"
                       >
-                        <div class="fs-4 mb-0.5">♿</div>
-                        <div class="fw-bold small text-dark">Handicap Bay</div>
-                        <span class="badge bg-info text-dark small">{{ selectedLot?.handicap_available_spots || 0 }} Free</span>
+                        <div class="fw-semibold small text-dark">Accessible</div>
+                        <div class="text-muted x-small">{{ selectedLot?.handicap_available_spots || 0 }} free</div>
                       </div>
                     </div>
                   </div>
@@ -1037,18 +935,18 @@
 
                 <!-- Optional Preferred Floor -->
                 <div v-if="selectedLot?.floors && selectedLot.floors.length > 1" class="mb-3">
-                  <label class="form-label small fw-bold text-dark mb-1">Preferred Deck (Optional)</label>
+                  <label class="form-label small fw-semibold text-dark mb-1">Floor (optional)</label>
                   <select v-model="bookingForm.floor_id" class="form-select form-select-sm">
-                    <option :value="null">Auto-Assign (Lowest / Nearest to Exit First)</option>
+                    <option :value="null">Auto-assign nearest available</option>
                     <option v-for="fl in selectedLot.floors" :key="'modal-fl-' + fl.id" :value="fl.id">
-                      🏢 {{ fl.floor_name }} ({{ fl.available_spots }} spots free)
+                      {{ fl.floor_name }} ({{ fl.available_spots }} free)
                     </option>
                   </select>
                 </div>
 
                 <!-- Vehicle Selection -->
                 <div class="mb-3">
-                  <label class="form-label small fw-bold text-dark mb-1">Vehicle Details *</label>
+                  <label class="form-label small fw-semibold text-dark mb-1">Vehicle</label>
                   
                   <!-- Garage Chips -->
                   <div v-if="vehicles.length > 0" class="d-flex flex-wrap gap-1.5 mb-2">
@@ -1056,61 +954,67 @@
                       v-for="v in vehicles" 
                       :key="'garage-select-' + v.id"
                       type="button"
-                      class="btn btn-xs rounded-pill py-1 px-2.5"
-                      :class="bookingForm.vehicle_id === v.id ? 'btn-primary text-white shadow-xs' : 'btn-outline-secondary bg-white'"
+                      class="btn btn-xs rounded-2 py-1 px-2.5"
+                      :class="bookingForm.vehicle_id === v.id ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                       @click="selectGarageVehicle(v)"
                     >
-                      {{ getVehicleTypeIcon(v.vehicle_type) }} <strong>{{ v.license_plate }}</strong>
+                      <strong class="font-monospace">{{ v.license_plate }}</strong>
                     </button>
                     <button 
                       type="button" 
-                      class="btn btn-xs rounded-pill py-1 px-2.5"
-                      :class="bookingForm.vehicle_id === null ? 'btn-dark text-white' : 'btn-outline-dark bg-white'"
+                      class="btn btn-xs rounded-2 py-1 px-2.5"
+                      :class="bookingForm.vehicle_id === null ? 'btn-dark text-white' : 'btn-outline-secondary bg-white'"
                       @click="bookingForm.vehicle_id = null"
                     >
-                      + Custom Plate
+                      + Other
                     </button>
                   </div>
 
                   <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light fw-bold">
-                      {{ getVehicleTypeIcon(bookingForm.vehicle_type) }}
-                    </span>
                     <input
                       v-model="bookingForm.vehicle_number"
                       type="text"
-                      class="form-control font-monospace fw-bold"
+                      class="form-control font-monospace fw-semibold"
                       placeholder="e.g. MH-02-CB-1234"
                       required
                     />
                     <select v-model="bookingForm.vehicle_type" class="form-select" style="max-width: 120px;">
-                      <option value="Car">🚗 Car</option>
-                      <option value="SUV">🚙 SUV</option>
-                      <option value="EV">⚡ EV</option>
-                      <option value="Motorcycle">🏍️ Bike</option>
+                      <option value="Car">Car</option>
+                      <option value="SUV">SUV</option>
+                      <option value="EV">EV</option>
+                      <option value="Motorcycle">Bike</option>
                     </select>
                   </div>
 
                   <div v-if="bookingForm.vehicle_id === null" class="form-check mt-1.5 small">
                     <input v-model="bookingForm.save_to_garage" class="form-check-input" type="checkbox" id="saveToGarageCheck" />
                     <label class="form-check-label text-muted" for="saveToGarageCheck">
-                      Save to My Garage for next time
+                      Save to garage
                     </label>
                   </div>
                 </div>
 
                 <!-- Remarks -->
-                <div class="mb-2">
-                  <label class="form-label small text-muted mb-1">Remarks (Optional)</label>
-                  <input v-model="bookingForm.remarks" type="text" class="form-control form-control-sm" placeholder="e.g. Blue Sedan, Gate 2" />
+                <div class="mb-3">
+                  <label class="form-label small text-muted mb-1">Notes (optional)</label>
+                  <input v-model="bookingForm.remarks" type="text" class="form-control form-control-sm" placeholder="e.g. Blue sedan, Gate 2" />
+                </div>
+
+                <!-- Single concise pricing terms note -->
+                <div class="text-muted x-small border-top pt-2">
+                  <span>Min. 1 hr charge on cancel or vacate</span>
+                  <span v-if="selectedLot?.daily_rate"> · ₹{{ selectedLot.daily_rate }}/day cap</span>
+                  <span v-if="selectedLot?.overnight_rate"> · ₹{{ selectedLot.overnight_rate }} night</span>
+                  <span v-if="selectedLot?.peak_multiplier > 1"> · {{ selectedLot.peak_multiplier }}x peak</span>
+                  <span> · ₹{{ selectedLot?.overstay_penalty_rate || 50 }}/hr overstay</span>
                 </div>
 
               </div>
 
               <div class="modal-footer border-0 pt-0 pb-4 px-4">
-                <button type="button" class="btn btn-light btn-sm rounded-pill px-3" @click="showBookingModal = false">Cancel</button>
-                <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-semibold shadow-xs" :disabled="bookingSubmitting">
-                  {{ bookingSubmitting ? 'Allotting Spot...' : 'Confirm & Reserve Spot' }}
+                <button type="button" class="btn btn-light btn-sm rounded-2 px-3" @click="showBookingModal = false">Cancel</button>
+                <button type="submit" class="btn btn-success btn-sm rounded-2 px-4 fw-medium" :disabled="bookingSubmitting">
+                  {{ bookingSubmitting ? 'Reserving...' : 'Confirm Reservation' }}
                 </button>
               </div>
             </form>
@@ -1127,8 +1031,8 @@
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header border-0 pb-0 pt-4 px-4">
-              <h5 class="modal-title fw-bold text-dark">
-                {{ vehicleModalMode === 'edit' ? '✏️ Edit Vehicle Profile' : '➕ Add Vehicle to Garage' }}
+              <h5 class="modal-title fw-semibold text-dark">
+                {{ vehicleModalMode === 'edit' ? 'Edit Vehicle' : 'Add Vehicle' }}
               </h5>
               <button type="button" class="btn-close" @click="showVehicleModal = false"></button>
             </div>
@@ -1162,12 +1066,11 @@
                   <div class="row g-2">
                     <div v-for="type in ['Car', 'SUV', 'EV', 'Motorcycle']" :key="type" class="col-6 col-sm-3">
                       <div 
-                        class="border rounded-3 p-2 text-center cursor-pointer"
-                        :class="vehicleForm.vehicle_type === type ? 'border-primary bg-primary-subtle shadow-xs' : 'bg-light'"
+                        class="border rounded-2 p-2 text-center cursor-pointer"
+                        :class="vehicleForm.vehicle_type === type ? 'border-dark bg-light' : 'bg-white'"
                         @click="vehicleForm.vehicle_type = type"
                       >
-                        <div class="fs-4">{{ getVehicleTypeIcon(type) }}</div>
-                        <div class="small fw-semibold mt-1">{{ type }}</div>
+                        <div class="small fw-medium">{{ type }}</div>
                       </div>
                     </div>
                   </div>
@@ -1202,7 +1105,7 @@
         <div class="modal-dialog modal-dialog-centered">
           <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
             <div class="modal-header border-0 pb-0 pt-4 px-4">
-              <h5 class="modal-title fw-bold text-dark">🎟️ Buy Commuter Pass</h5>
+              <h5 class="modal-title fw-semibold text-dark">Buy Commuter Pass</h5>
               <button type="button" class="btn-close" @click="showPassModal = false"></button>
             </div>
 
@@ -1214,7 +1117,7 @@
                   <select v-model="passForm.lot_id" class="form-select form-select-sm" required>
                     <option value="" disabled>-- Select a Parking Lot --</option>
                     <option v-for="lot in lots" :key="'lot-pass-' + lot.id" :value="lot.id">
-                      🏢 {{ lot.prime_location_name }} (₹{{ lot.price }}/hr base)
+                      {{ lot.prime_location_name }} (₹{{ lot.price }}/hr)
                     </option>
                   </select>
                 </div>
@@ -1224,24 +1127,22 @@
                   <div class="row g-2">
                     <div class="col-6">
                       <div 
-                        class="border rounded-3 p-2.5 text-center cursor-pointer"
-                        :class="passForm.pass_type === 'floating' ? 'border-primary bg-primary-subtle' : 'bg-light'"
+                        class="border rounded-2 p-2.5 text-center cursor-pointer"
+                        :class="passForm.pass_type === 'floating' ? 'border-dark bg-light' : 'bg-white'"
                         @click="passForm.pass_type = 'floating'"
                       >
-                        <div class="fs-4 mb-1">🔄</div>
-                        <div class="fw-bold small">Floating Pass</div>
-                        <div class="x-small text-muted">Guaranteed bay anywhere</div>
+                        <div class="fw-semibold small">Floating Pass</div>
+                        <div class="x-small text-muted">Any open bay</div>
                       </div>
                     </div>
                     <div class="col-6">
                       <div 
-                        class="border rounded-3 p-2.5 text-center cursor-pointer"
-                        :class="passForm.pass_type === 'dedicated' ? 'border-primary bg-primary-subtle' : 'bg-light'"
+                        class="border rounded-2 p-2.5 text-center cursor-pointer"
+                        :class="passForm.pass_type === 'dedicated' ? 'border-dark bg-light' : 'bg-white'"
                         @click="passForm.pass_type = 'dedicated'"
                       >
-                        <div class="fs-4 mb-1">⭐</div>
-                        <div class="fw-bold small">Dedicated Bay</div>
-                        <div class="x-small text-muted">Private assigned spot</div>
+                        <div class="fw-semibold small">Dedicated Bay</div>
+                        <div class="x-small text-muted">Assigned spot</div>
                       </div>
                     </div>
                   </div>
@@ -1288,10 +1189,10 @@
                       required
                     />
                     <select v-model="passForm.vehicle_type" class="form-select" style="max-width: 120px;">
-                      <option value="Car">🚗 Car</option>
-                      <option value="SUV">🚙 SUV</option>
-                      <option value="EV">⚡ EV</option>
-                      <option value="Motorcycle">🏍️ Bike</option>
+                      <option value="Car">Car</option>
+                      <option value="SUV">SUV</option>
+                      <option value="EV">EV</option>
+                      <option value="Motorcycle">Bike</option>
                     </select>
                   </div>
                 </div>
@@ -1332,12 +1233,12 @@
             <div class="bg-dark text-white p-4 position-relative">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2.5 py-0.5 small fw-semibold">
-                  {{ qrModalType === 'reservation' ? '🎟️ ACTIVE PARKING PASS' : '⭐ COMMUTER PASS' }}
+                  {{ qrModalType === 'reservation' ? 'Parking Pass' : 'Commuter Pass' }}
                 </span>
                 <button type="button" class="btn-close btn-close-white" @click="showQrModal = false"></button>
               </div>
               <h5 class="fw-bold mb-0 text-white mt-2">
-                {{ (qrModalData && (qrModalData.lot_name || qrModalData.venue_name)) || 'Antigravity Parking Facility' }}
+                {{ (qrModalData && (qrModalData.lot_name || qrModalData.venue_name)) || 'Parking Facility' }}
               </h5>
               <div class="text-white-50 small mt-0.5">
                 Pass Code: <strong class="text-warning font-monospace">{{ qrModalData?.pass_code || ('RES-' + (qrModalData?.id || '000000')) }}</strong>
@@ -1374,10 +1275,7 @@
               <div class="bg-light p-3 rounded-3 border text-start mb-3">
                 <div class="d-flex justify-content-between align-items-center mb-1.5">
                   <span class="text-muted small">Registered Plate:</span>
-                  <div class="d-flex align-items-center gap-1">
-                    <span>{{ getVehicleTypeIcon(qrModalData?.vehicle_type) }}</span>
-                    <strong class="font-monospace text-dark fs-6">{{ qrModalData?.vehicle_number || qrModalData?.vehicle_plate }}</strong>
-                  </div>
+                  <strong class="font-monospace text-dark fs-6">{{ qrModalData?.vehicle_number || qrModalData?.vehicle_plate }}</strong>
                 </div>
                 <div class="d-flex justify-content-between align-items-center mb-1.5" v-if="qrModalData?.floor_name || qrModalData?.spot_number">
                   <span class="text-muted small">Bay Allotment:</span>
@@ -1403,198 +1301,14 @@
               </div>
 
               <!-- Actions -->
-              <div class="row g-2">
-                <div class="col-6">
-                  <button class="btn btn-outline-dark btn-sm w-100 rounded-pill py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5" @click="downloadQrPass">
-                    <i class="bi bi-download"></i> Save PNG
-                  </button>
-                </div>
-                <div class="col-6">
-                  <button class="btn btn-primary btn-sm w-100 rounded-pill py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5 shadow-xs" @click="openGateSimulator(qrModalData); showQrModal = false">
-                    <i class="bi bi-shield-check"></i> Test Gate Scan
-                  </button>
-                </div>
-              </div>
+              <button class="btn btn-outline-dark btn-sm w-100 rounded-pill py-2 fw-semibold d-flex align-items-center justify-content-center gap-1.5" @click="downloadQrPass">
+                <i class="bi bi-download"></i> Save PNG
+              </button>
 
             </div>
 
             <div class="modal-footer border-0 pt-0 pb-3 justify-content-center">
               <button type="button" class="btn btn-light btn-sm rounded-pill px-4 text-secondary" @click="showQrModal = false">
-                Close
-              </button>
-            </div>
-
-          </div>
-        </div>
-      </div>
-
-      <!-- ========================================================= -->
-      <!-- MODAL: BOOM BARRIER & GATE SCANNER SIMULATOR             -->
-      <!-- ========================================================= -->
-      <div v-if="showGateModal" class="modal-backdrop fade show"></div>
-      <div v-if="showGateModal" class="modal fade show d-block" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered" style="max-width: 580px;">
-          <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden bg-white">
-            
-            <div class="modal-header bg-slate-50 border-bottom px-4 py-3">
-              <div>
-                <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                  <i class="bi bi-shield-check text-primary"></i>
-                  <span>Automated Gate Barrier Simulator</span>
-                </h5>
-                <p class="text-muted small mb-0">Simulate Entry / Exit optical scanner with real-time boom barrier actuation.</p>
-              </div>
-              <button type="button" class="btn-close" @click="showGateModal = false"></button>
-            </div>
-
-            <div class="modal-body p-4">
-
-              <!-- Realistic Boom Barrier Animation Canvas -->
-              <div class="boom-barrier-stage p-4 rounded-4 mb-3 text-center position-relative overflow-hidden" :class="barrierState === 'OPEN' ? 'stage-open' : 'stage-closed'">
-                
-                <!-- Status Badge -->
-                <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mb-3 fw-bold small shadow-xs" :class="barrierState === 'OPEN' ? 'bg-success text-white' : (barrierState === 'SCANNING' ? 'bg-warning text-dark' : 'bg-danger text-white')">
-                  <span class="traffic-light-dot" :class="barrierState === 'OPEN' ? 'traffic-green' : (barrierState === 'SCANNING' ? 'traffic-yellow' : 'traffic-red')"></span>
-                  <span>{{ barrierState === 'OPEN' ? 'GATE RAISED - CLEAR TO PASS' : (barrierState === 'SCANNING' ? 'VALIDATING QR CODE...' : 'GATE CLOSED - SCAN PASS') }}</span>
-                </div>
-
-                <!-- Barrier Mechanism Rig -->
-                <div class="barrier-rig d-flex align-items-end justify-content-center position-relative mx-auto my-3" style="height: 120px; width: 320px;">
-                  
-                  <!-- Heavy Duty Pivot Cabinet Post -->
-                  <div class="barrier-pivot-post position-relative rounded-2 shadow-sm">
-                    <div class="pivot-ring"></div>
-                    <div class="pivot-indicator" :class="barrierState === 'OPEN' ? 'bg-success' : 'bg-danger'"></div>
-                  </div>
-
-                  <!-- Rotating Boom Arm -->
-                  <div class="barrier-arm-container">
-                    <div class="barrier-arm shadow-sm" :class="{ 'arm-raised': barrierState === 'OPEN' }">
-                      <div class="barrier-stripe" v-for="n in 8" :key="n"></div>
-                    </div>
-                  </div>
-
-                </div>
-
-                <div class="small text-muted font-monospace mt-2">
-                  Optical Scanner: {{ barrierState === 'SCANNING' ? 'Beam Active 📡' : 'Standby' }}
-                </div>
-              </div>
-
-              <!-- Quick Selector: Load from Current Bookings / Passes -->
-              <div class="mb-3" v-if="activeReservations.length > 0 || subscriptions.length > 0">
-                <label class="form-label small fw-bold text-dark">Quick Select Active Pass:</label>
-                <div class="d-flex flex-wrap gap-1.5">
-                  <button 
-                    v-for="r in activeReservations" 
-                    :key="'g-res-' + r.id" 
-                    class="btn btn-xs rounded-pill"
-                    :class="gateForm.qr_data === (r.qr_payload || ('SMARTPARK:RES:' + r.id + ':' + r.vehicle_number)) ? 'btn-primary' : 'btn-outline-secondary'"
-                    @click="selectGatePass(r.qr_payload || ('SMARTPARK:RES:' + r.id + ':' + r.vehicle_number))"
-                  >
-                    🚗 Res #{{ r.id }} (Bay {{ r.spot_number }})
-                  </button>
-                  <button 
-                    v-for="s in subscriptions.filter(x => x.status === 'active')" 
-                    :key="'g-sub-' + s.id" 
-                    class="btn btn-xs rounded-pill"
-                    :class="gateForm.qr_data === (s.qr_payload || ('SMARTPARK:PASS:' + s.pass_code + ':' + s.vehicle_plate)) ? 'btn-primary' : 'btn-outline-secondary'"
-                    @click="selectGatePass(s.qr_payload || ('SMARTPARK:PASS:' + s.pass_code + ':' + s.vehicle_plate))"
-                  >
-                    🎟️ Pass {{ s.pass_code }}
-                  </button>
-                </div>
-              </div>
-
-              <!-- Gate Mode Selector -->
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-dark">Scanner Terminal Mode:</label>
-                <div class="btn-group w-100" role="group">
-                  <input type="radio" class="btn-check" name="gateTypeRadio" id="gtAuto" value="auto" v-model="gateForm.gate_type" autocomplete="off" checked>
-                  <label class="btn btn-sm btn-outline-primary fw-medium" for="gtAuto">⚡ Auto Detect</label>
-
-                  <input type="radio" class="btn-check" name="gateTypeRadio" id="gtEntry" value="entry" v-model="gateForm.gate_type" autocomplete="off">
-                  <label class="btn btn-sm btn-outline-primary fw-medium" for="gtEntry">🟢 Entry Gate</label>
-
-                  <input type="radio" class="btn-check" name="gateTypeRadio" id="gtExit" value="exit" v-model="gateForm.gate_type" autocomplete="off">
-                  <label class="btn btn-sm btn-outline-primary fw-medium" for="gtExit">🔴 Exit Gate</label>
-                </div>
-              </div>
-
-              <!-- QR Code Payload Input Field -->
-              <div class="mb-3">
-                <label class="form-label small fw-bold text-dark">QR Token / Barcode Payload:</label>
-                <div class="input-group input-group-sm">
-                  <span class="input-group-text bg-white text-muted"><i class="bi bi-qr-code-scan"></i></span>
-                  <input 
-                    v-model="gateForm.qr_data" 
-                    type="text" 
-                    class="form-control font-monospace" 
-                    placeholder="e.g. SMARTPARK:RES:12:KA01AB1234 or RES-000012"
-                    required 
-                  />
-                  <button class="btn btn-dark fw-bold px-3" @click="executeGateScan" :disabled="gateScanning">
-                    <span v-if="gateScanning" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                    <span>{{ gateScanning ? 'Scanning...' : 'Trigger Scan' }}</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Scan Result Feedback Notification -->
-              <div v-if="gateResult" class="alert alert-success py-2.5 px-3 rounded-3 shadow-xs border-success-subtle mb-0 small">
-                <div class="d-flex align-items-center gap-2 mb-1.5">
-                  <i class="bi bi-check-circle-fill text-success fs-5"></i>
-                  <strong class="fs-6 text-success">{{ gateResult.message }}</strong>
-                </div>
-
-                <!-- Breakdown if Exit Checkout -->
-                <div v-if="gateResult.checkout" class="bg-white p-2.5 rounded-3 border mt-2">
-                  <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Total Dwell Duration:</span>
-                    <strong class="font-monospace text-dark">{{ gateResult.checkout.duration_formatted || (gateResult.checkout.duration_hours + ' hrs') }}</strong>
-                  </div>
-                  <div v-if="gateResult.checkout.grace_period_applied" class="badge bg-success-subtle text-success mb-1">
-                    ✓ 15-Min Free Grace Period Applied (₹0 Fee)
-                  </div>
-                  <div v-if="gateResult.checkout.overstay_penalty_cost > 0" class="d-flex justify-content-between mb-1 text-danger">
-                    <span>Overstay Surcharge:</span>
-                    <strong class="font-monospace">+₹{{ gateResult.checkout.overstay_penalty_cost.toFixed(2) }}</strong>
-                  </div>
-                  <div class="d-flex justify-content-between border-top pt-1 fs-6">
-                    <strong>Total Amount Charged:</strong>
-                    <strong class="text-success font-monospace">₹{{ gateResult.checkout.parking_cost.toFixed(2) }}</strong>
-                  </div>
-                </div>
-
-                <!-- Commuter Pass details if subscription -->
-                <div v-if="gateResult.details" class="bg-white p-2.5 rounded-3 border mt-2">
-                  <div class="d-flex justify-content-between mb-1">
-                    <span class="text-muted">Pass Type:</span>
-                    <strong class="text-capitalize text-dark">{{ gateResult.details.pass_type }} ({{ gateResult.details.billing_cycle }})</strong>
-                  </div>
-                  <div class="d-flex justify-content-between">
-                    <span class="text-muted">Valid Deck & Bay:</span>
-                    <strong class="text-dark">{{ gateResult.details.deck }} • {{ gateResult.details.bay }}</strong>
-                  </div>
-                </div>
-
-              </div>
-
-              <div v-if="gateError" class="alert alert-danger py-2.5 px-3 rounded-3 shadow-xs border-danger-subtle mb-0 small d-flex align-items-center gap-2">
-                <i class="bi bi-x-circle-fill text-danger fs-5"></i>
-                <div>
-                  <strong class="d-block text-danger">Access Denied:</strong>
-                  <span>{{ gateError }}</span>
-                </div>
-              </div>
-
-            </div>
-
-            <div class="modal-footer border-0 pt-0 pb-3 px-4 d-flex justify-content-between">
-              <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" @click="resetBarrier">
-                <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Gate
-              </button>
-              <button type="button" class="btn btn-dark btn-sm rounded-pill px-4" @click="showGateModal = false">
                 Close
               </button>
             </div>
@@ -1686,16 +1400,7 @@ export default {
       qrModalData: null,
       qrModalType: 'reservation',
       qrDataUrl: '',
-      qrGenerating: false,
-      showGateModal: false,
-      gateForm: {
-        qr_data: '',
-        gate_type: 'auto'
-      },
-      gateScanning: false,
-      gateResult: null,
-      gateError: '',
-      barrierState: 'CLOSED'
+      qrGenerating: false
     }
   },
   computed: {
@@ -1843,9 +1548,31 @@ export default {
         : `${res.parking_timestamp}Z`
       const start = new Date(safeStr).getTime()
       if (isNaN(start)) return '0.00'
-      const diffHours = Math.max(1, (this.nowTimestamp - start) / 3600000)
-      const price = res.price_per_hour || res.lot_price || 0
-      let total = diffHours * price
+
+      const durationSeconds = Math.max((this.nowTimestamp - start) / 1000, 0)
+      const billableHours = Math.max(durationSeconds / 3600, 1.0)
+      const hourlyPrice = res.price_per_hour || res.lot_price || 0
+
+      // Match backend process_reservation_checkout() pricing rules
+      const localHour = new Date(this.nowTimestamp).getHours()
+      const isPeak = (localHour >= 8 && localHour < 11) || (localHour >= 17 && localHour < 20)
+      const multiplier = isPeak ? (res.peak_multiplier || 1.0) : 1.0
+      const isOvernight = localHour >= 22 || localHour < 7
+
+      let total
+      if (res.overnight_rate && res.overnight_rate > 0 && isOvernight) {
+        total = res.overnight_rate
+      } else {
+        total = Math.round(billableHours * hourlyPrice * multiplier * 100) / 100
+      }
+
+      if (res.daily_rate && res.daily_rate > 0) {
+        const days = Math.max(1.0, durationSeconds / 86400.0)
+        const dailyCapTotal = days * res.daily_rate
+        if (total > dailyCapTotal) {
+          total = Math.round(dailyCapTotal * 100) / 100
+        }
+      }
 
       // Add overstay penalty surcharge if past scheduled end time
       if (this.isOverstaying(res)) {
@@ -1856,7 +1583,7 @@ export default {
         if (!isNaN(end) && this.nowTimestamp > end) {
           const overstayHours = Math.max(1.0, (this.nowTimestamp - end) / 3600000)
           const penaltyRate = res.overstay_penalty_rate || 50.0
-          total += overstayHours * penaltyRate
+          total += Math.round(overstayHours * penaltyRate * 100) / 100
         }
       }
       return total.toFixed(2)
@@ -2006,13 +1733,8 @@ export default {
       this.bookingForm.vehicle_number = v.license_plate
       this.bookingForm.vehicle_type = v.vehicle_type
     },
-    getVehicleTypeIcon(type) {
-      if (!type) return '🚗'
-      const t = type.toLowerCase()
-      if (t === 'suv') return '🚙'
-      if (t === 'ev' || t === 'electric') return '⚡'
-      if (t === 'motorcycle' || t === 'bike') return '🏍️'
-      return '🚗'
+    getVehicleTypeIcon() {
+      return ''
     },
     getVehicleBadgeClass(type) {
       if (!type) return 'bg-secondary text-white'
@@ -2343,81 +2065,6 @@ export default {
     },
     printQrPass() {
       window.print()
-    },
-    openGateSimulator(item = null, gateType = 'auto') {
-      this.showGateModal = true
-      this.gateScanning = false
-      this.gateResult = null
-      this.gateError = ''
-      this.barrierState = 'CLOSED'
-      this.gateForm.gate_type = gateType || 'auto'
-
-      if (item) {
-        if (item.qr_payload) {
-          this.gateForm.qr_data = item.qr_payload
-        } else if (item.pass_code && item.vehicle_plate) {
-          this.gateForm.qr_data = `SMARTPARK:PASS:${item.pass_code}:${item.vehicle_plate}`
-        } else if (item.pass_code) {
-          this.gateForm.qr_data = item.pass_code
-        } else if (item.id || item.reservation_id) {
-          const resId = item.id || item.reservation_id
-          this.gateForm.qr_data = `SMARTPARK:RES:${resId}:${item.vehicle_number || 'UNKNOWN'}`
-        }
-      } else if (!this.gateForm.qr_data) {
-        if (this.activeReservations.length > 0) {
-          const first = this.activeReservations[0]
-          this.gateForm.qr_data = first.qr_payload || `SMARTPARK:RES:${first.id}:${first.vehicle_number || 'UNKNOWN'}`
-        } else if (this.reservations.length > 0) {
-          const first = this.reservations[0]
-          this.gateForm.qr_data = first.qr_payload || `SMARTPARK:RES:${first.id}:${first.vehicle_number || 'UNKNOWN'}`
-        } else if (this.subscriptions.length > 0) {
-          const first = this.subscriptions[0]
-          this.gateForm.qr_data = first.qr_payload || `SMARTPARK:PASS:${first.pass_code}:${first.vehicle_plate || 'UNKNOWN'}`
-        }
-      }
-    },
-    selectGatePass(qrString) {
-      this.gateForm.qr_data = qrString
-      this.gateResult = null
-      this.gateError = ''
-      this.barrierState = 'CLOSED'
-    },
-    async executeGateScan() {
-      if (!this.gateForm.qr_data || !this.gateForm.qr_data.trim()) {
-        this.gateError = 'Please provide or select a QR Code payload string.'
-        return
-      }
-      this.gateScanning = true
-      this.gateError = ''
-      this.gateResult = null
-      this.barrierState = 'SCANNING'
-
-      try {
-        const payload = {
-          qr_data: this.gateForm.qr_data.trim(),
-          gate_type: this.gateForm.gate_type
-        }
-        const res = await axios.post('http://localhost:5000/api/gate/scan', payload)
-        this.gateResult = res.data
-        if (res.data.authorized && res.data.barrier_state === 'OPEN') {
-          this.barrierState = 'OPEN'
-        } else {
-          this.barrierState = 'CLOSED'
-        }
-        // Refresh live listings
-        this.fetchReservations()
-        this.fetchLots()
-      } catch (err) {
-        this.barrierState = 'CLOSED'
-        this.gateError = err.response?.data?.error || 'Gate barrier rejected the QR code scan.'
-      } finally {
-        this.gateScanning = false
-      }
-    },
-    resetBarrier() {
-      this.barrierState = 'CLOSED'
-      this.gateResult = null
-      this.gateError = ''
     }
   }
 }
@@ -2489,7 +2136,19 @@ export default {
 }
 
 .active-session-card {
-  border-left: 4px solid #198754 !important;
+  border-left: 3px solid #198754 !important;
+}
+
+/* Status indicator dot */
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.gap-x-2 {
+  column-gap: 0.35rem;
 }
 
 /* Pulsing Dots */
@@ -2587,112 +2246,5 @@ export default {
 .qr-card-glow {
   box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.12);
   border: 1px solid #e2e8f0;
-}
-
-/* Boom Barrier Simulator Visualizer */
-.boom-barrier-stage {
-  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-  border: 1px solid #334155;
-  transition: all 0.3s ease;
-}
-
-.stage-open {
-  box-shadow: inset 0 0 40px rgba(34, 197, 94, 0.15);
-}
-
-.stage-closed {
-  box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.15);
-}
-
-/* Pivot Cabinet */
-.barrier-pivot-post {
-  width: 32px;
-  height: 70px;
-  background: linear-gradient(135deg, #f59e0b, #d97706);
-  border: 2px solid #78350f;
-  margin-right: -10px;
-  z-index: 2;
-}
-
-.pivot-ring {
-  width: 18px;
-  height: 18px;
-  background: #1e293b;
-  border: 2px solid #cbd5e1;
-  border-radius: 50%;
-  position: absolute;
-  top: 8px;
-  left: 5px;
-}
-
-.pivot-indicator {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  position: absolute;
-  bottom: 8px;
-  left: 9px;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
-}
-
-/* Boom Arm */
-.barrier-arm-container {
-  position: relative;
-  width: 250px;
-  height: 14px;
-  z-index: 1;
-}
-
-.barrier-arm {
-  display: flex;
-  width: 100%;
-  height: 14px;
-  background: #ffffff;
-  border: 2px solid #0f172a;
-  border-radius: 4px;
-  overflow: hidden;
-  transform-origin: 0% 50%;
-  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.barrier-arm.arm-raised {
-  transform: rotate(-72deg);
-}
-
-.barrier-stripe {
-  flex: 1;
-  height: 100%;
-}
-
-.barrier-stripe:nth-child(even) {
-  background-color: #ef4444;
-}
-
-.barrier-stripe:nth-child(odd) {
-  background-color: #ffffff;
-}
-
-/* Traffic Light Indicator Dots */
-.traffic-light-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  display: inline-block;
-}
-
-.traffic-green {
-  background-color: #22c55e;
-  box-shadow: 0 0 8px #22c55e;
-}
-
-.traffic-red {
-  background-color: #ef4444;
-  box-shadow: 0 0 8px #ef4444;
-}
-
-.traffic-yellow {
-  background-color: #f59e0b;
-  box-shadow: 0 0 8px #f59e0b;
-  animation: pulse-warning 1s infinite;
 }
 </style>

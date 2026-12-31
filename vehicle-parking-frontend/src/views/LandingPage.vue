@@ -39,21 +39,15 @@
     <section class="hero-section text-center py-5 px-3 position-relative overflow-hidden">
       <div class="container py-4">
         
-        <!-- Trust Pill Badge -->
-        <div class="d-inline-flex align-items-center gap-2 bg-success-subtle border border-success-subtle text-success-emphasis rounded-pill px-3 py-1.5 mb-3 small fw-semibold">
-          <span class="pulse-dot"></span>
-          <span>Live Multi-Deck Real-Time Parking Availability</span>
-        </div>
-
         <!-- Main Headline -->
-        <h1 class="hero-headline fw-bolder text-dark mb-3 display-4">
-          Smart, Seamless Parking <br class="d-none d-md-inline">
-          <span class="gradient-text">Reserved in Seconds.</span>
+        <h1 class="hero-headline fw-bold text-dark mb-3 display-5">
+          Find and reserve parking <br class="d-none d-md-inline">
+          <span class="text-success">in seconds.</span>
         </h1>
 
         <!-- Subtitle -->
-        <p class="hero-subtext text-secondary mx-auto mb-4 lead" style="max-width: 720px;">
-          Never circle for parking again. Search nearby parking spaces, check real-time multi-deck availability, lock in regular or handicap bays, and enjoy contactless digital passes.
+        <p class="hero-subtext text-secondary mx-auto mb-4" style="max-width: 600px; font-size: 1.05rem;">
+          Search nearby lots, check live availability across floors, and get a digital pass for quick entry and exit.
         </p>
 
         <!-- Hero Quick Search / Discovery Widget -->
@@ -104,31 +98,31 @@
 
             <div class="row g-3">
               <div class="col-sm-6">
-                <div class="bg-white p-3 rounded-3 border shadow-sm h-100">
-                  <div class="fs-4 mb-2">⚡</div>
-                  <h6 class="fw-bold mb-1 text-dark">Smart Quick-Book</h6>
-                  <p class="text-muted small mb-0">Automatic allocation of the nearest available bay to the entrance without race conditions.</p>
+                <div class="bg-white p-3 rounded-3 border h-100">
+                  <i class="bi bi-lightning-charge text-success fs-5 d-block mb-2"></i>
+                  <h6 class="fw-semibold mb-1 text-dark">Instant Booking</h6>
+                  <p class="text-muted small mb-0">Auto-assigns the nearest open spot as soon as you confirm.</p>
                 </div>
               </div>
               <div class="col-sm-6">
-                <div class="bg-white p-3 rounded-3 border shadow-sm h-100">
-                  <div class="fs-4 mb-2">📅</div>
-                  <h6 class="fw-bold mb-1 text-dark">Advance Pre-Booking</h6>
-                  <p class="text-muted small mb-0">Reserve a guaranteed spot for tomorrow's meeting, rush hours, or weekend dinner.</p>
+                <div class="bg-white p-3 rounded-3 border h-100">
+                  <i class="bi bi-calendar-event text-success fs-5 d-block mb-2"></i>
+                  <h6 class="fw-semibold mb-1 text-dark">Advance Reservations</h6>
+                  <p class="text-muted small mb-0">Book a guaranteed spot ahead of meetings or weekend trips.</p>
                 </div>
               </div>
               <div class="col-sm-6">
-                <div class="bg-white p-3 rounded-3 border shadow-sm h-100">
-                  <div class="fs-4 mb-2">🚗</div>
-                  <h6 class="fw-bold mb-1 text-dark">My Garage</h6>
-                  <p class="text-muted small mb-0">Save your Cars, SUVs, EVs, and Motorcycles for instant 1-click booking anytime.</p>
+                <div class="bg-white p-3 rounded-3 border h-100">
+                  <i class="bi bi-car-front text-success fs-5 d-block mb-2"></i>
+                  <h6 class="fw-semibold mb-1 text-dark">Saved Vehicles</h6>
+                  <p class="text-muted small mb-0">Store your car, SUV, EV, or bike for faster checkout.</p>
                 </div>
               </div>
               <div class="col-sm-6">
-                <div class="bg-white p-3 rounded-3 border shadow-sm h-100">
-                  <div class="fs-4 mb-2">🎟️</div>
-                  <h6 class="fw-bold mb-1 text-dark">Commuter Passes</h6>
-                  <p class="text-muted small mb-0">Monthly and quarterly recurring passes for hassle-free daily parking with huge savings.</p>
+                <div class="bg-white p-3 rounded-3 border h-100">
+                  <i class="bi bi-ticket-perforated text-success fs-5 d-block mb-2"></i>
+                  <h6 class="fw-semibold mb-1 text-dark">Commuter Passes</h6>
+                  <p class="text-muted small mb-0">Monthly and quarterly passes for regular daily parking.</p>
                 </div>
               </div>
             </div>
@@ -149,8 +143,8 @@
                     <small class="text-muted">Digital Gate Clearance</small>
                   </div>
                 </div>
-                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded-pill fw-semibold">
-                  🟢 Currently Parked
+                <span class="badge bg-success-subtle text-success px-2.5 py-1 fw-medium">
+                  Active
                 </span>
               </div>
 

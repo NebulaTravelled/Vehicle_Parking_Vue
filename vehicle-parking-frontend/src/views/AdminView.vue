@@ -26,7 +26,7 @@
               :class="{ active: activeTab === 'dashboard' }"
               @click="activeTab = 'dashboard'"
             >
-              📊 Live Spot Status
+              Live Spot Status
             </button>
           </li>
           <li class="nav-item">
@@ -35,7 +35,7 @@
               :class="{ active: activeTab === 'lots' }"
               @click="activeTab = 'lots'"
             >
-              🅿️ Manage Parking Lots
+              Parking Lots
             </button>
           </li>
           <li class="nav-item">
@@ -44,25 +44,27 @@
               :class="{ active: activeTab === 'users' }"
               @click="activeTab = 'users'"
             >
-              👥 Registered Users
+              Users
             </button>
           </li>
+          <!-- Hidden for now
           <li class="nav-item">
             <button
               class="nav-link"
               :class="{ active: activeTab === 'jobs' }"
               @click="activeTab = 'jobs'"
             >
-              ⚙️ Jobs & Performance
+              Jobs & Cache
             </button>
           </li>
+          -->
           <li class="nav-item">
             <button
               class="nav-link"
               :class="{ active: activeTab === 'analytics' }"
               @click="activeTab = 'analytics'"
             >
-              📈 Analytics & Heatmaps
+              Analytics
             </button>
           </li>
           <li class="nav-item">
@@ -71,7 +73,7 @@
               :class="{ active: activeTab === 'subscriptions' }"
               @click="activeTab = 'subscriptions'"
             >
-              🎟️ Subscriptions & Passes
+              Subscriptions
             </button>
           </li>
         </ul>
@@ -152,36 +154,36 @@
 
             <!-- Complete Legend Strip -->
             <div class="d-flex flex-wrap gap-2 pt-2 border-top small align-items-center">
-              <span class="fw-bold text-secondary me-1">Legend:</span>
-              <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 rounded-pill">
-                🅿️ Regular Available
+              <span class="fw-semibold text-secondary me-1">Legend:</span>
+              <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                P · Free
               </span>
-              <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2.5 py-1.5 rounded-pill">
-                🅿️ Regular Occupied
+              <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                P · Occupied
               </span>
-              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2.5 py-1.5 rounded-pill">
-                ♿ Handicap Available
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">
+                H · Free
               </span>
-              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2.5 py-1.5 rounded-pill">
-                ♿ Handicap Occupied
+              <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                H · Occupied
               </span>
-              <span class="badge bg-dark text-white px-2.5 py-1.5 rounded-pill">
-                🛣️ Road / Driveway
+              <span class="badge bg-dark text-white px-2 py-1">
+                Road
               </span>
-              <span class="badge text-white px-2.5 py-1.5 rounded-pill" style="background-color: #6f42c1;">
-                🚗⤴️ Ramp Up
+              <span class="badge text-white px-2 py-1" style="background-color: #6f42c1;">
+                ↑ Ramp Up
               </span>
-              <span class="badge text-white px-2.5 py-1.5 rounded-pill" style="background-color: #9333ea;">
-                🚗⤵️ Ramp Down
+              <span class="badge text-white px-2 py-1" style="background-color: #9333ea;">
+                ↓ Ramp Down
               </span>
-              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2.5 py-1.5 rounded-pill">
-                🛗 Elevator
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle px-2 py-1">
+                E · Elevator
               </span>
-              <span class="badge bg-warning text-dark px-2.5 py-1.5 rounded-pill">
-                🪜 Stairs / Exit
+              <span class="badge bg-warning text-dark px-2 py-1">
+                S · Stairs
               </span>
-              <span class="badge bg-light text-secondary border px-2.5 py-1.5 rounded-pill">
-                ⬜ Empty Slot
+              <span class="badge bg-light text-secondary border px-2 py-1">
+                Empty
               </span>
             </div>
           </div>
@@ -193,7 +195,7 @@
                 <div class="col-md-8 col-lg-9">
                   <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted">
-                      🔍
+                      <i class="bi bi-search"></i>
                     </span>
                     <input
                       v-model="dashboardSearchQuery"
@@ -209,7 +211,7 @@
                       @click="dashboardSearchQuery = ''"
                       title="Clear search"
                     >
-                      ✕
+                      <i class="bi bi-x"></i>
                     </button>
                   </div>
                 </div>
@@ -229,8 +231,7 @@
 
           <div v-if="dashboardLots.length === 0" class="card shadow-sm text-center py-5 border-0">
             <div class="card-body">
-              <div class="fs-1 text-muted mb-2">🅿️</div>
-              <h5 class="fw-bold">No parking lots created yet.</h5>
+              <h5 class="fw-semibold">No parking lots created yet</h5>
               <p class="text-muted small">Create a parking lot to start allocating spots.</p>
               <button class="btn btn-primary" @click="activeTab = 'lots'">Create Parking Lot</button>
             </div>
@@ -239,14 +240,12 @@
           <!-- Empty State: Search Query Yields 0 Results -->
           <div v-else-if="filteredDashboardLots.length === 0" class="card text-center py-5 shadow-sm border-0 rounded-4 mb-4">
             <div class="card-body">
-              <div class="fs-1 mb-2">🔍</div>
-              <h5 class="fw-bold text-dark">No matching parking slots found</h5>
+              <h5 class="fw-semibold text-dark">No matching parking lots found</h5>
               <p class="text-muted small mb-3">
-                No facilities or slots matched your search for "<strong>{{ dashboardSearchQuery }}</strong>".<br>
-                Try searching by a different name, address, or PIN code.
+                Nothing matched "<strong>{{ dashboardSearchQuery }}</strong>".
               </p>
-              <button class="btn btn-primary btn-sm fw-semibold" @click="dashboardSearchQuery = ''">
-                ✕ Clear Search Filter
+              <button class="btn btn-outline-secondary btn-sm" @click="dashboardSearchQuery = ''">
+                Clear Search
               </button>
             </div>
           </div>
@@ -280,38 +279,22 @@
                       :class="(selectedFloorByLot[lot.id] || 0) === fIdx ? 'btn-primary text-white shadow-sm' : 'btn-outline-secondary bg-white'"
                       @click="setAdminActiveFloor(lot.id, fIdx)"
                     >
-                      🏢 {{ fl.floor_name }} ({{ fl.available_count }} free)
+                      {{ fl.floor_name }} ({{ fl.available_count }} free)
                     </button>
                   </div>
 
-                  <!-- Summary Pill Badges for All Elements -->
-                  <div class="d-flex flex-wrap gap-2 mb-3 small bg-white p-2.5 rounded-3 border">
-                    <span class="badge bg-light text-dark border">
-                      🚗 Regular: <strong>{{ getAdminActiveFloor(lot).regular_available !== undefined ? getAdminActiveFloor(lot).regular_available : lot.regular_available }} / {{ getAdminActiveFloor(lot).regular_spots }}</strong> Free
-                    </span>
-                    <span class="badge bg-light text-primary border">
-                      ♿ Handicap: <strong>{{ getAdminActiveFloor(lot).handicap_available !== undefined ? getAdminActiveFloor(lot).handicap_available : lot.handicap_available }} / {{ getAdminActiveFloor(lot).handicap_spots }}</strong> Free
-                    </span>
-                    <span class="badge bg-dark-subtle text-dark border">
-                      🛣️ Roads: <strong>{{ getAdminActiveFloor(lot).roads_count || 0 }}</strong>
-                    </span>
-                    <span class="badge bg-warning-subtle text-dark border">
-                      🪜 Stairs: <strong>{{ getAdminActiveFloor(lot).stairs_count || 0 }}</strong>
-                    </span>
-                    <span v-if="getAdminActiveFloor(lot).ramp_up_count > 0" class="badge text-white border" style="background-color: #6f42c1;">
-                      🚗⤴️ Ramps Up: <strong>{{ getAdminActiveFloor(lot).ramp_up_count }}</strong>
-                    </span>
-                    <span v-if="getAdminActiveFloor(lot).ramp_down_count > 0" class="badge text-white border" style="background-color: #9333ea;">
-                      🚗⤵️ Ramps Down: <strong>{{ getAdminActiveFloor(lot).ramp_down_count }}</strong>
-                    </span>
-                    <span v-if="getAdminActiveFloor(lot).elevator_count > 0" class="badge bg-info-subtle text-info border">
-                      🛗 Elevators: <strong>{{ getAdminActiveFloor(lot).elevator_count }}</strong>
-                    </span>
-                    <span class="badge bg-light text-muted border">
-                      ⬜ Empty: <strong>{{ getAdminActiveFloor(lot).empty_count || 0 }}</strong>
-                    </span>
-                    <span class="ms-auto text-muted small">
-                      {{ getAdminActiveFloor(lot).floor_name || 'Ground' }} ({{ getAdminActiveFloor(lot).grid_rows }} × {{ getAdminActiveFloor(lot).grid_cols }})
+                  <!-- Summary Strip for All Elements -->
+                  <div class="d-flex flex-wrap gap-2 mb-3 small bg-white p-2.5 rounded-2 border text-secondary">
+                    <span>Regular: <strong class="text-dark">{{ getAdminActiveFloor(lot).regular_available !== undefined ? getAdminActiveFloor(lot).regular_available : lot.regular_available }}/{{ getAdminActiveFloor(lot).regular_spots }}</strong></span>
+                    <span>· Accessible: <strong class="text-dark">{{ getAdminActiveFloor(lot).handicap_available !== undefined ? getAdminActiveFloor(lot).handicap_available : lot.handicap_available }}/{{ getAdminActiveFloor(lot).handicap_spots }}</strong></span>
+                    <span>· Roads: <strong class="text-dark">{{ getAdminActiveFloor(lot).roads_count || 0 }}</strong></span>
+                    <span>· Stairs: <strong class="text-dark">{{ getAdminActiveFloor(lot).stairs_count || 0 }}</strong></span>
+                    <span v-if="getAdminActiveFloor(lot).ramp_up_count > 0">· Ramps Up: <strong class="text-dark">{{ getAdminActiveFloor(lot).ramp_up_count }}</strong></span>
+                    <span v-if="getAdminActiveFloor(lot).ramp_down_count > 0">· Ramps Down: <strong class="text-dark">{{ getAdminActiveFloor(lot).ramp_down_count }}</strong></span>
+                    <span v-if="getAdminActiveFloor(lot).elevator_count > 0">· Elevators: <strong class="text-dark">{{ getAdminActiveFloor(lot).elevator_count }}</strong></span>
+                    <span>· Empty: <strong class="text-dark">{{ getAdminActiveFloor(lot).empty_count || 0 }}</strong></span>
+                    <span class="ms-auto text-muted">
+                      {{ getAdminActiveFloor(lot).floor_name || 'Ground' }} ({{ getAdminActiveFloor(lot).grid_rows }}×{{ getAdminActiveFloor(lot).grid_cols }})
                     </span>
                   </div>
 
@@ -334,7 +317,7 @@
                         >
                           <!-- Regular Parking Space -->
                           <div v-if="cell.type === 'parking'" class="cell-inner">
-                            <span class="cell-icon">🅿️</span>
+                            <span class="cell-icon fw-bold">P</span>
                             <span class="cell-title fw-bold">{{ cell.spot?.spot_number || `P-${rIdx+1},${cIdx+1}` }}</span>
                             <span 
                               class="cell-status-badge badge"
@@ -346,7 +329,7 @@
 
                           <!-- Handicap Space -->
                           <div v-else-if="cell.type === 'handicap'" class="cell-inner">
-                            <span class="cell-icon">♿</span>
+                            <span class="cell-icon fw-bold">H</span>
                             <span class="cell-title fw-bold">{{ cell.spot?.spot_number || `H-${rIdx+1},${cIdx+1}` }}</span>
                             <span 
                               class="cell-status-badge badge"
@@ -358,44 +341,41 @@
 
                           <!-- Road / Driveway -->
                           <div v-else-if="cell.type === 'road'" class="cell-inner">
-                            <span class="cell-icon">🛣️</span>
                             <span class="cell-title">Road</span>
                             <span class="cell-sub-dash">────</span>
                           </div>
 
                           <!-- Ramp Up -->
                           <div v-else-if="cell.type === 'ramp_up'" class="cell-inner">
-                            <span class="cell-icon">🚗⤴️</span>
+                            <span class="cell-icon fw-bold">↑</span>
                             <span class="cell-title">Ramp Up</span>
-                            <span class="cell-sub text-muted">To Deck Above</span>
+                            <span class="cell-sub text-muted">Deck Above</span>
                           </div>
 
                           <!-- Ramp Down -->
                           <div v-else-if="cell.type === 'ramp_down'" class="cell-inner">
-                            <span class="cell-icon">🚗⤵️</span>
+                            <span class="cell-icon fw-bold">↓</span>
                             <span class="cell-title">Ramp Down</span>
-                            <span class="cell-sub text-muted">To Deck Below</span>
+                            <span class="cell-sub text-muted">Deck Below</span>
                           </div>
 
                           <!-- Elevator -->
                           <div v-else-if="cell.type === 'elevator'" class="cell-inner">
-                            <span class="cell-icon">🛗</span>
+                            <span class="cell-icon fw-bold">E</span>
                             <span class="cell-title">Elevator</span>
-                            <span class="cell-sub text-muted">Lift Core</span>
+                            <span class="cell-sub text-muted">Lift</span>
                           </div>
 
                           <!-- Stairs / Exit -->
                           <div v-else-if="cell.type === 'stairs'" class="cell-inner">
-                            <span class="cell-icon">🪜</span>
+                            <span class="cell-icon fw-bold">S</span>
                             <span class="cell-title">Stairs</span>
                             <span class="cell-sub text-muted">Exit</span>
                           </div>
 
                           <!-- Empty Slot -->
                           <div v-else class="cell-inner">
-                            <span class="cell-icon text-muted">⬜</span>
-                            <span class="cell-title text-muted">Empty</span>
-                            <span class="cell-sub text-muted">Slot</span>
+                            <span class="cell-title text-muted">·</span>
                           </div>
 
                         </div>
@@ -444,7 +424,7 @@
               <div class="row g-2 mb-3 align-items-center">
                 <div class="col-md-6 col-lg-5">
                   <div class="input-group">
-                    <span class="input-group-text bg-white border-end-0 text-muted">🔍</span>
+                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
                     <input
                       v-model="lotsSearchQuery"
                       type="text"
@@ -459,7 +439,7 @@
                       @click="lotsSearchQuery = ''"
                       title="Clear search"
                     >
-                      ✕
+                      <i class="bi bi-x"></i>
                     </button>
                   </div>
                 </div>
@@ -496,10 +476,10 @@
                       <td><span class="badge bg-danger">{{ lot.occupied_spots }}</span></td>
                       <td class="text-end">
                         <button class="btn btn-outline-primary btn-sm me-2" @click="openEditLotModal(lot)">
-                          ✏️ Edit / Resize
+                          Edit / Resize
                         </button>
                         <button class="btn btn-outline-danger btn-sm" @click="handleDeleteLot(lot)">
-                          🗑️ Delete
+                          Delete
                         </button>
                       </td>
                     </tr>
@@ -524,8 +504,8 @@
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center mb-3">
                 <h4 class="fw-bold mb-0">Registered Users ({{ users.length }})</h4>
-                <button class="btn btn-outline-primary btn-sm" @click="fetchUsers" :disabled="usersLoading">
-                  {{ usersLoading ? 'Refreshing...' : '🔄 Refresh' }}
+                <button class="btn btn-outline-secondary btn-sm" @click="fetchUsers" :disabled="usersLoading">
+                  <i class="bi bi-arrow-clockwise me-1"></i>{{ usersLoading ? 'Refreshing...' : 'Refresh' }}
                 </button>
               </div>
               <div class="table-responsive">
@@ -565,7 +545,7 @@
             <div class="col-md-6">
               <div class="card shadow-sm border-0 h-100">
                 <div class="card-body p-4">
-                  <h5 class="fw-bold text-primary mb-3">📅 Daily Reminders (Scheduled Job)</h5>
+                  <h5 class="fw-semibold text-primary mb-3">Daily Reminders</h5>
                   <p class="text-muted small">
                     Checks if users have not visited or if parking lots were created. Sends alert to Google Chat Webhooks or generates daily reminder logs.
                   </p>
@@ -588,8 +568,8 @@
               <div class="card shadow-sm border-0 h-100">
                 <div class="card-body p-4">
                   <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold text-success mb-0">⚡ API Performance & Caching</h5>
-                    <button class="btn btn-outline-success btn-sm" @click="fetchCacheStats">🔄 Refresh</button>
+                    <h5 class="fw-semibold text-success mb-0">API Performance & Caching</h5>
+                    <button class="btn btn-outline-secondary btn-sm" @click="fetchCacheStats"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
                   </div>
                   <p class="text-muted small">
                     High-performance in-memory caching with TTL expiry and real-time invalidation upon parking lot mutations or bookings.
@@ -626,18 +606,15 @@
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                 <div>
-                  <h4 class="fw-bold mb-1 text-dark d-flex align-items-center gap-2">
-                    <span>📈 Business Intelligence & Utilization Analytics</span>
-                    <span class="badge bg-primary fs-6">Superuser Scope</span>
+                  <h4 class="fw-semibold mb-1 text-dark d-flex align-items-center gap-2">
+                    <span>Analytics & Utilization</span>
+                    <span class="badge bg-light text-secondary border fw-normal fs-6">Platform</span>
                   </h4>
-                  <p class="text-muted small mb-0">Platform-wide multi-deck utilization heatmaps, vehicle dwell times, and revenue yields.</p>
+                  <p class="text-muted small mb-0">Multi-floor utilization heatmaps, dwell times, and revenue across all lots.</p>
                 </div>
                 <div class="d-flex gap-2">
-                  <span class="badge bg-success-subtle text-success border border-success-subtle d-flex align-items-center px-3">
-                    🟢 Live Event Stream Active
-                  </span>
-                  <button class="btn btn-outline-primary btn-sm fw-semibold" @click="fetchAnalytics" :disabled="analyticsLoading">
-                    {{ analyticsLoading ? 'Loading Analytics...' : '🔄 Refresh Metrics' }}
+                  <button class="btn btn-outline-secondary btn-sm fw-medium" @click="fetchAnalytics" :disabled="analyticsLoading">
+                    <i class="bi bi-arrow-clockwise me-1"></i>{{ analyticsLoading ? 'Loading...' : 'Refresh' }}
                   </button>
                 </div>
               </div>
@@ -675,14 +652,14 @@
                 <div class="col-lg-2 col-md-4 col-sm-6">
                   <div class="card bg-light border-0 p-3 h-100 rounded-3">
                     <span class="text-muted small fw-semibold text-uppercase">Peak Rush Window</span>
-                    <h5 class="fw-bold text-warning-emphasis mb-1 mt-2">⚡ {{ analyticsData.summary.peak_rush_hour || '8 - 11 AM' }}</h5>
+                    <h5 class="fw-bold text-dark mb-1 mt-2">{{ analyticsData.summary.peak_rush_hour || '8 - 11 AM' }}</h5>
                     <small class="text-muted">Highest arrival period</small>
                   </div>
                 </div>
                 <div class="col-lg-2 col-md-4 col-sm-6">
                   <div class="card bg-light border-0 p-3 h-100 rounded-3">
                     <span class="text-muted small fw-semibold text-uppercase">Busiest Deck</span>
-                    <h5 class="fw-bold text-primary mb-1 mt-2">🏢 {{ analyticsData.summary.busiest_floor || 'Ground Floor' }}</h5>
+                    <h5 class="fw-bold text-dark mb-1 mt-2">{{ analyticsData.summary.busiest_floor || 'Ground Floor' }}</h5>
                     <small class="text-muted">Top vehicle traffic</small>
                   </div>
                 </div>
@@ -691,12 +668,12 @@
               <!-- 24-Hour Utilization Heatmap -->
               <div class="card border mb-4 rounded-3 overflow-hidden shadow-sm">
                 <div class="card-header bg-white border-bottom p-3 d-flex justify-content-between align-items-center">
-                  <h6 class="fw-bold mb-0 text-dark">
-                    <span>🔥 24-Hour Arrival & Utilization Heatmap (00:00 – 23:00)</span>
+                  <h6 class="fw-semibold mb-0 text-dark">
+                    24-Hour Arrival Heatmap (00:00 – 23:00)
                   </h6>
                   <div class="small text-muted d-flex align-items-center gap-2">
-                    <span class="badge bg-warning text-dark">⚡ Peak Window (8-11 AM, 5-8 PM)</span>
-                    <span class="badge bg-primary text-white">Intensity: 0% → 100%</span>
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Peak (8-11 AM, 5-8 PM)</span>
+                    <span class="text-muted x-small">0% → 100%</span>
                   </div>
                 </div>
                 <div class="card-body p-3">
@@ -733,7 +710,7 @@
                 <div class="col-lg-7">
                   <div class="card border shadow-sm rounded-3 h-100">
                     <div class="card-header bg-white border-bottom p-3">
-                      <h6 class="fw-bold mb-0 text-dark">🏢 Multi-Floor Utilization & Yield Breakdown</h6>
+                      <h6 class="fw-semibold mb-0 text-dark">Multi-Floor Utilization & Yield</h6>
                     </div>
                     <div class="table-responsive">
                       <table class="table table-hover align-middle mb-0 small">
@@ -752,7 +729,7 @@
                           <tr v-for="fl in analyticsData?.floor_analytics || []" :key="'fl-an-' + fl.floor_id">
                             <td>
                               <div class="fw-bold text-dark">{{ fl.lot_name }}</div>
-                              <div class="text-muted x-small">🏢 {{ fl.floor_name }} (L{{ fl.floor_number }})</div>
+                              <div class="text-muted x-small">{{ fl.floor_name }} (L{{ fl.floor_number }})</div>
                             </td>
                             <td>{{ fl.total_spots }}</td>
                             <td><span class="text-danger fw-bold">{{ fl.occupied_spots }}</span> / {{ fl.total_spots }}</td>
@@ -792,7 +769,7 @@
                 <div class="col-lg-5">
                   <div class="card border shadow-sm rounded-3 mb-3">
                     <div class="card-header bg-white border-bottom p-3">
-                      <h6 class="fw-bold mb-0 text-dark">🚗 Vehicle Fleet Distribution</h6>
+                      <h6 class="fw-semibold mb-0 text-dark">Vehicle Fleet Distribution</h6>
                     </div>
                     <div class="card-body p-3">
                       <div v-for="v in analyticsData?.vehicle_breakdown || []" :key="'v-br-' + v.type" class="mb-2">
@@ -813,7 +790,7 @@
 
                   <div class="card border shadow-sm rounded-3">
                     <div class="card-header bg-white border-bottom p-3">
-                      <h6 class="fw-bold mb-0 text-dark">⏱️ Vehicle Dwell Time Turnover</h6>
+                      <h6 class="fw-semibold mb-0 text-dark">Dwell Time Distribution</h6>
                     </div>
                     <div class="card-body p-3">
                       <div v-for="d in analyticsData?.dwell_time_distribution || []" :key="'dw-' + d.bracket" class="mb-2">
@@ -843,11 +820,11 @@
             <div class="card-body p-4">
               <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                 <div>
-                  <h4 class="fw-bold mb-1 text-dark">🎟️ Corporate & Monthly Passes</h4>
-                  <p class="text-muted small mb-0">Platform-wide overview of recurring corporate and commuter passes.</p>
+                  <h4 class="fw-semibold mb-1 text-dark">Subscriptions & Passes</h4>
+                  <p class="text-muted small mb-0">Platform-wide overview of recurring commuter passes.</p>
                 </div>
-                <button class="btn btn-outline-primary btn-sm" @click="fetchSubscriptions" :disabled="subscriptionsLoading">
-                  {{ subscriptionsLoading ? 'Refreshing...' : '🔄 Refresh Passes' }}
+                <button class="btn btn-outline-secondary btn-sm" @click="fetchSubscriptions" :disabled="subscriptionsLoading">
+                  <i class="bi bi-arrow-clockwise me-1"></i>{{ subscriptionsLoading ? 'Refreshing...' : 'Refresh' }}
                 </button>
               </div>
 
@@ -877,7 +854,7 @@
                       </td>
                       <td>
                         <div class="fw-semibold text-primary">{{ sub.lot_name }}</div>
-                        <div class="text-muted x-small">🏢 {{ sub.floor_name }}</div>
+                        <div class="text-muted x-small">{{ sub.floor_name }}</div>
                       </td>
                       <td>
                         <span class="badge bg-light text-secondary border font-monospace">
@@ -885,8 +862,8 @@
                         </span>
                       </td>
                       <td>
-                        <span class="badge" :class="sub.pass_type === 'dedicated' ? 'bg-primary' : 'bg-secondary'">
-                          {{ sub.pass_type === 'dedicated' ? '⭐ Dedicated' : '🔄 Floating' }}
+                        <span class="badge" :class="sub.pass_type === 'dedicated' ? 'bg-dark' : 'bg-secondary'">
+                          {{ sub.pass_type === 'dedicated' ? 'Dedicated' : 'Floating' }}
                         </span>
                       </td>
                       <td class="text-capitalize">{{ sub.billing_cycle }}</td>
